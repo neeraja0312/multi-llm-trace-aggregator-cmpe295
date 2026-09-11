@@ -1,0 +1,1505 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found]){display:none!important}</style></head><body>
+<title>Building Clew</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+<style>
+:root {
+  --ground:      #EDEFF2;
+  --ground-deep: #E2E5EA;
+  --surface:     #FFFFFF;
+  --surface-2:   #F6F7F9;
+  --ink:         #16191D;
+  --ink-2:       #454C55;
+  --ink-3:       #767F8A;
+  --line:        #D2D7DE;
+  --line-soft:   #E3E7EC;
+
+  --accent:      #A8650F;
+  --accent-hot:  #C77B18;
+  --accent-wash: #FBF1E2;
+
+  --bad:         #A3241C;
+  --bad-wash:    #FBEBE9;
+  --good:        #275F42;
+  --good-wash:   #E7F2EC;
+  --future:      #24537D;
+  --future-wash: #E8F0F7;
+
+  --s1: #A8650F;
+  --s2: #24537D;
+  --s3: #275F42;
+  --s4: #5D4270;
+  --bar-ink: #FFFFFF;
+  --s1-wash: #FBF1E2;
+  --s2-wash: #E8F0F7;
+  --s3-wash: #E7F2EC;
+  --s4-wash: #F1EBF5;
+
+  --measure: 66ch;
+  --wide: 1180px;
+
+  --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-prose: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:      #14171B;
+    --ground-deep: #0E1013;
+    --surface:     #1C2026;
+    --surface-2:   #23282F;
+    --ink:         #E8EBEF;
+    --ink-2:       #AEB6C0;
+    --ink-3:       #7B848F;
+    --line:        #333A43;
+    --line-soft:   #272D35;
+
+    --accent:      #E5A143;
+    --accent-hot:  #F0B45E;
+    --accent-wash: #2E2415;
+
+    --bad:         #E88178;
+    --bad-wash:    #2E1B19;
+    --good:        #6DC298;
+    --good-wash:   #16281F;
+    --future:      #7BB2E0;
+    --future-wash: #16232F;
+
+    --s1: #E5A143;
+    --s2: #7BB2E0;
+    --s3: #6DC298;
+    --s4: #B99AD0;
+    --bar-ink: #14171B;
+  --s1-wash: #2E2415;
+    --s2-wash: #16232F;
+    --s3-wash: #16281F;
+    --s4-wash: #251C2E;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground:      #14171B;
+  --ground-deep: #0E1013;
+  --surface:     #1C2026;
+  --surface-2:   #23282F;
+  --ink:         #E8EBEF;
+  --ink-2:       #AEB6C0;
+  --ink-3:       #7B848F;
+  --line:        #333A43;
+  --line-soft:   #272D35;
+
+  --accent:      #E5A143;
+  --accent-hot:  #F0B45E;
+  --accent-wash: #2E2415;
+
+  --bad:         #E88178;
+  --bad-wash:    #2E1B19;
+  --good:        #6DC298;
+  --good-wash:   #16281F;
+  --future:      #7BB2E0;
+  --future-wash: #16232F;
+
+  --s1: #E5A143;
+  --s2: #7BB2E0;
+  --s3: #6DC298;
+  --s4: #B99AD0;
+  --bar-ink: #14171B;
+  --s1-wash: #2E2415;
+  --s2-wash: #16232F;
+  --s3-wash: #16281F;
+  --s4-wash: #251C2E;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap { max-width: var(--wide); margin: 0 auto; padding: 0 28px; }
+
+/* ---------- masthead ---------- */
+
+.masthead {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  padding: 56px 0 40px;
+}
+.mast-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: end;
+}
+.eyebrow {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+h1 {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: clamp(46px, 7vw, 82px);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  margin: 14px 0 0;
+  text-wrap: balance;
+}
+h1 .glyph { color: var(--accent); }
+.dek {
+  font-family: var(--f-prose);
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 46ch;
+  margin: 18px 0 0;
+}
+.mast-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 6px;
+}
+.meta-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 11px;
+}
+.meta-row:first-child { border-top: 0; padding-top: 0; }
+.meta-k {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.meta-v { font-size: 14px; font-weight: 500; color: var(--ink); }
+.meta-v .mono { font-family: var(--f-mono); font-size: 13px; }
+
+/* ---------- claims strip ---------- */
+
+.claims {
+  background: var(--ground-deep);
+  border-bottom: 1px solid var(--line);
+}
+.claims-inner {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+.claim {
+  padding: 24px 30px 26px;
+  border-left: 1px solid var(--line);
+}
+.claim:first-child { border-left: 0; padding-left: 0; }
+.claim-n {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.claim-t {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  margin-top: 7px;
+}
+.claim-d { font-size: 13.5px; color: var(--ink-2); margin-top: 6px; max-width: 44ch; }
+
+/* ---------- nav ---------- */
+
+nav.jump {
+  position: sticky; top: 0; z-index: 40;
+  background: var(--ground);
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.jump-inner {
+  display: flex; gap: 4px; overflow-x: auto;
+  padding: 9px 0; scrollbar-width: thin;
+}
+.jump a {
+  flex: none;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.jump a:hover { color: var(--ink); background: var(--surface-2); }
+.jump a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- sections ---------- */
+
+section { padding: 56px 0 8px; }
+section + section { border-top: 1px solid var(--line-soft); }
+
+.sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; }
+.sec-num {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+h2 {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: clamp(27px, 3.4vw, 36px);
+  letter-spacing: -0.028em;
+  margin: 0;
+  text-wrap: balance;
+}
+h3 {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 17.5px;
+  letter-spacing: -0.012em;
+  margin: 38px 0 12px;
+}
+h4 {
+  font-family: var(--f-mono);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin: 28px 0 10px;
+}
+p { margin: 0 0 14px; }
+.prose {
+  font-family: var(--f-prose);
+  font-size: 16.5px;
+  line-height: 1.62;
+  color: var(--ink-2);
+  max-width: var(--measure);
+}
+.prose strong { color: var(--ink); font-weight: 600; }
+.lede {
+  font-family: var(--f-prose);
+  font-size: 18px;
+  line-height: 1.56;
+  color: var(--ink-2);
+  max-width: 62ch;
+  margin: 4px 0 26px;
+}
+.lede strong { color: var(--ink); font-weight: 600; }
+
+code, .mono { font-family: var(--f-mono); }
+.prose code, td code, li code {
+  font-size: 0.86em;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* ---------- thesis ---------- */
+
+.thesis {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  padding: 34px 38px 30px;
+  margin: 6px 0 10px;
+  max-width: 78ch;
+}
+.thesis p {
+  font-family: var(--f-prose);
+  font-size: 18.5px;
+  line-height: 1.58;
+  color: var(--ink-2);
+}
+.thesis p:last-child { margin-bottom: 0; }
+.thesis strong { color: var(--ink); font-weight: 600; }
+.thesis .kicker {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 16px;
+  display: block;
+}
+
+/* ---------- tables ---------- */
+
+.scroller {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin: 16px 0 8px;
+}
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+thead th {
+  text-align: left;
+  font-family: var(--f-mono);
+  font-weight: 500;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody td:first-child { color: var(--ink); font-weight: 500; }
+td .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+td strong { color: var(--ink); font-weight: 600; }
+.t-tight tbody td { padding: 8px 14px; font-size: 13px; }
+.nowrap { white-space: nowrap; }
+.ref {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* ---------- stat rows ---------- */
+
+.stats { display: grid; gap: 0; border: 1px solid var(--line); background: var(--surface); margin: 18px 0 8px; }
+.stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) 130px 130px minmax(0, 1.1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.stat:last-child { border-bottom: 0; }
+.stat-k { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.stat-now, .stat-tgt {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: right;
+}
+.stat-now { color: var(--bad); }
+.stat-tgt { color: var(--good); }
+.stat-note { font-size: 12.5px; color: var(--ink-3); }
+.stat-head {
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+.stat-head > * {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.stat-head .stat-now, .stat-head .stat-tgt { color: var(--ink-3); }
+
+/* ---------- callout ---------- */
+
+.callout {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: var(--accent-wash);
+  padding: 20px 24px;
+  margin: 20px 0;
+  max-width: 74ch;
+}
+.callout.warn { border-left-color: var(--bad); background: var(--bad-wash); }
+.callout.gate { border-left-color: var(--good); background: var(--good-wash); }
+.callout h4 { margin-top: 0; color: var(--ink-2); }
+.callout p { font-family: var(--f-prose); font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+.callout p:last-child { margin-bottom: 0; }
+.callout strong { color: var(--ink); font-weight: 600; }
+
+/* ---------- waterfall ---------- */
+
+.waterfall {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 22px 24px 20px;
+  margin: 20px 0 10px;
+  overflow-x: auto;
+}
+.wf-grid {
+  display: grid;
+  grid-template-columns: 78px repeat(9, minmax(52px, 1fr));
+  gap: 5px 4px;
+  min-width: 660px;
+  align-items: center;
+}
+.wf-month {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  text-align: center;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: 4px;
+}
+.wf-name {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink);
+  padding-right: 8px;
+}
+.wf-bar {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: 9px 8px;
+  border-radius: 2px;
+  color: var(--bar-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-bar.b1 { background: var(--s1); }
+.wf-bar.b2 { background: var(--s2); }
+.wf-bar.b3 { background: var(--s3); }
+.wf-bar.b4 { background: var(--s4); }
+.wf-bridge {
+  border: 1px dashed var(--line);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  text-align: center;
+  padding: 9px 2px;
+  border-radius: 2px;
+  letter-spacing: 0.04em;
+}
+.wf-legend {
+  display: flex; flex-wrap: wrap; gap: 6px 20px;
+  margin-top: 18px; padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+.wf-leg {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12.5px; color: var(--ink-2);
+}
+.wf-leg i { width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.wf-leg b { font-family: var(--f-mono); font-size: 11px; color: var(--ink); font-weight: 500; }
+.wf-cap {
+  font-size: 12.5px; color: var(--ink-3);
+  margin-top: 12px; max-width: 76ch;
+}
+
+/* ---------- pills / tags ---------- */
+
+.pill {
+  display: inline-block;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 2px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.pill.bad { color: var(--bad); background: var(--bad-wash); }
+.pill.good { color: var(--good); background: var(--good-wash); }
+.pill.fut { color: var(--future); background: var(--future-wash); }
+.pill.acc { color: var(--accent); background: var(--accent-wash); }
+
+/* ---------- gate cards ---------- */
+
+.gates { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 20px 0 8px; }
+.gate {
+  background: var(--surface);
+  padding: 20px 22px 22px;
+  display: flex; flex-direction: column; gap: 9px;
+}
+.gate-n {
+  font-family: var(--f-mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.gate-c { font-size: 14px; color: var(--ink); line-height: 1.5; }
+.gate-c strong { font-weight: 600; }
+.gate-p {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* ---------- ladder ---------- */
+
+.ladder { border: 1px solid var(--line); background: var(--surface); margin: 18px 0 8px; }
+.rung {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line-soft);
+  align-items: baseline;
+}
+.rung-n {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.rung-w { font-size: 13.5px; color: var(--ink); font-weight: 500; }
+.rung-c { font-size: 12.5px; color: var(--ink-3); }
+.rung.stop {
+  background: var(--bad-wash);
+  border-bottom: 0;
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+.rung.stop .rung-n, .rung.stop .rung-w { color: var(--bad); }
+.rung.stop .rung-w { font-weight: 600; }
+
+/* ---------- arch diagram ---------- */
+
+.arch { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin: 18px 0 8px; }
+.arch-col { border: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; }
+.arch-hd {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  display: flex; align-items: baseline; gap: 10px;
+}
+.arch-hd b { font-family: var(--f-display); font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+.arch-hd span { font-family: var(--f-mono); font-size: 10.5px; color: var(--ink-3); letter-spacing: 0.08em; text-transform: uppercase; }
+.arch pre {
+  margin: 0; padding: 18px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  line-height: 1.62;
+  color: var(--ink-2);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* ---------- lists ---------- */
+
+ul.tight { margin: 10px 0 16px; padding-left: 20px; max-width: var(--measure); }
+ul.tight li { margin-bottom: 7px; color: var(--ink-2); font-size: 14.5px; line-height: 1.55; }
+ul.tight li strong { color: var(--ink); font-weight: 600; }
+
+/* ---------- footer ---------- */
+
+footer {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  margin-top: 56px;
+  padding: 36px 0 46px;
+}
+.foot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 26px; }
+.foot-b h4 { margin-top: 0; }
+.foot-b p { font-size: 13.5px; color: var(--ink-2); margin: 0; }
+.foot-b .mono { font-size: 12.5px; }
+
+@media (max-width: 860px) {
+  .mast-grid { grid-template-columns: 1fr; gap: 32px; }
+  .claims-inner { grid-template-columns: 1fr; }
+  .claim { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }
+  .claim:first-child { border-top: 0; }
+  .stat { grid-template-columns: minmax(0,1fr) 100px 100px; }
+  .stat-note { display: none; }
+  .rung { grid-template-columns: 28px 1fr; }
+  .rung-c { grid-column: 2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+html { scroll-behavior: smooth; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<header class="masthead">
+  <div class="wrap mast-grid">
+    <div>
+      <div class="eyebrow">CMPE 295A → 295B · San José State University</div>
+      <h1>Building <span class="glyph">Clew</span></h1>
+      <p class="dek">Eight months to rebuild the 273 trace aggregator into the first trace backend that reconstructs agent causality <em>online, at ingest rate</em> — and measures exactly what that costs.</p>
+    </div>
+    <div class="mast-meta">
+      <div class="meta-row"><div class="meta-k">Team</div><div class="meta-v">Saransh · Vandan · Neerja · Kavan</div></div>
+      <div class="meta-row"><div class="meta-k">295A</div><div class="meta-v">Sep – Dec 2026</div></div>
+      <div class="meta-row"><div class="meta-k">295B</div><div class="meta-v">Feb – May 2027</div></div>
+      <div class="meta-row"><div class="meta-k">Budget</div><div class="meta-v"><span class="mono">≈2,200</span> effective hours</div></div>
+      <div class="meta-row"><div class="meta-k">Name</div><div class="meta-v">Clew <span style="color:var(--ink-3);font-weight:400">— the thread out of the labyrinth</span></div></div>
+    </div>
+  </div>
+</header>
+
+<div class="claims">
+  <div class="wrap claims-inner">
+    <div class="claim">
+      <div class="claim-n">Claim 01 — The reconstruction tax</div>
+      <div class="claim-t">It keeps the graph at ingest rate</div>
+      <div class="claim-d">Tempo does ~30k spans/sec per distributor by writing blobs and doing <em>no causal work</em>. Clew reconstructs causal DAGs online, in the stream, and reports exactly what that costs — measured against Tempo, Jaeger, Langfuse and a raw OTel Collector on identical hardware.</div>
+    </div>
+    <div class="claim">
+      <div class="claim-n">Claim 02 — Portable agent causality</div>
+      <div class="claim-t">It makes the graph interoperable</div>
+      <div class="claim-d">OTel GenAI already models agents as a span <em>tree</em>. Clew contributes the missing non-tree parts — fan-in, retry lineage, reflection loops, decision events — to the semconv SIG, with a conformance kit and a reference implementation.</div>
+    </div>
+  </div>
+</div>
+
+<nav class="jump">
+  <div class="wrap jump-inner">
+    <a href="#thesis">Thesis</a>
+    <a href="#reality">Reality check</a>
+    <a href="#today">Where you are</a>
+    <a href="#arch">Architecture</a>
+    <a href="#org">Rotation</a>
+    <a href="#timeline">Timeline</a>
+    <a href="#contracts">Contracts</a>
+    <a href="#risk">Risk</a>
+    <a href="#gate">295A gate</a>
+    <a href="#report">Report</a>
+    <a href="#rhythm">Rhythm</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ================= THESIS ================= -->
+<section id="thesis">
+  <div class="sec-head"><span class="sec-num">00</span><h2>The thesis</h2></div>
+  <p class="lede">Memorize this. It's the advisor pitch, and it's chapter&nbsp;1 of the report. <strong>It is not the thesis we started with</strong> — see the reality check below for why it changed.</p>
+
+  <div class="thesis">
+    <span class="kicker">One paragraph, one idea</span>
+    <p>Trace backends made a trade. Grafana Tempo reaches <strong>~30,000 spans/sec per distributor</strong> by writing blobs straight to object storage and doing <strong>no causal work at all</strong> — you get spans back, and you rebuild the trace at read time. Langfuse, now part of ClickHouse, stores petabytes and queries it fast, but reconstruction there is a query, not a stream.</p>
+    <p>That trade is fine when a trace is a shallow RPC tree. It breaks for agents. The execution graph isn't a pre-declared workflow — it's produced <em>online</em> by an LLM choosing tools and decompositions from intermediate observations. Causality includes retries, reflection loops and fan-in. And the question people actually ask — <em>which agent caused this</em> — needs the graph, not the spans.</p>
+    <p><strong>Clew keeps the graph.</strong> It reconstructs causal DAGs incrementally, in the stream, at ingest rate, and it publishes the attribute set that makes agent causality portable across OTel backends. The headline number is not throughput. It's the <strong>reconstruction tax</strong>: how much of a write-optimized backend's throughput you keep while doing work that backend refuses to do.</p>
+  </div>
+
+  <div class="callout">
+    <h4>Why "reconstruction tax" is the right metric</h4>
+    <p>It cannot fail. Whatever the number turns out to be, <em>the number is the contribution</em> — nobody has measured the cost of online causal reconstruction at production ingest rates, because nobody does it. A 40% tax is a result. A 4% tax is a better result. Neither is a failed project, which is exactly what you want from an evaluation you have to defend in May.</p>
+  </div>
+
+  <h4>Decisions this plan is built on</h4>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:34%">Decision</th><th>Consequence</th></tr></thead>
+      <tbody>
+        <tr><td>Rebuild the core for real scale</td><td>Same problem, new implementation. The 273 system stops being the codebase and becomes the specification and the test oracle.</td></tr>
+        <tr><td>New repo, from scratch</td><td>No incremental migration and no safety net. Nothing works until the walking skeleton works — see §3.</td></tr>
+        <tr><td>Everyone does a bit of everything</td><td>No permanent specialist lanes. Rotation in two-month blocks, plus four thin stewardships that never move.</td></tr>
+        <tr><td>Graded on engineering depth</td><td>Optimize for the built artifact and its numbers. The measurement <em>is</em> the deliverable.</td></tr>
+        <tr><td>Cloud credits, GPU, LLM budget — but <em>no real user data</em></td><td>The workload generator is a first-class deliverable with a published methodology, not a test script.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= REALITY CHECK ================= -->
+<section id="reality">
+  <div class="sec-head"><span class="sec-num">01</span><h2>Reality check</h2></div>
+  <p class="lede">Every assumption in the first draft of this plan was checked against current sources. <strong>Eight didn't survive.</strong> Three of them changed the thesis. This section exists so nobody on the team re-derives it in March — and it goes into the report as evidence you did the landscape work.</p>
+
+  <h3>Three findings that changed the pitch</h3>
+  <div class="scroller">
+    <table>
+      <thead><tr><th style="width:4%">#</th><th style="width:26%">We assumed</th><th style="width:34%">Actually true</th><th>What changed</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="num">1</span></td>
+          <td>LLM-observability tools are single-node and low-throughput</td>
+          <td><strong>ClickHouse acquired Langfuse.</strong> It runs entirely on ClickHouse, stores petabytes for thousands of teams, and handles agent traces with thousands of observations each.</td>
+          <td>Half the old "nobody else can scale" argument is gone. Langfuse is now a <em>baseline you measure against</em>, not a foil.</td>
+        </tr>
+        <tr>
+          <td><span class="num">2</span></td>
+          <td>25k spans/sec is an impressive target; 100k is a stretch</td>
+          <td><strong>Tempo does ~30k spans/sec per distributor</strong>, ~90k on three. A tuned OTel Collector needs <strong>under one CPU core per 50k spans/sec</strong>.</td>
+          <td>Raw ingest is a solved problem and not a claim. The targets moved up <em>and</em> the metric changed to throughput <strong>with reconstruction on</strong>.</td>
+        </tr>
+        <tr>
+          <td><span class="num">3</span></td>
+          <td>We invent semantic conventions for agent traces</td>
+          <td><strong>OTel GenAI already models agent execution as a span tree</strong> — <code>create_agent</code>, <code>invoke_agent</code>, <code>execute_tool</code>, <code>plan</code>, <code>retrieval</code>, memory ops. Still "Development", not Stable.</td>
+          <td>You <em>contribute to</em> the convention, you don't author it. The genuine gap is non-tree causality: fan-in, retry lineage, reflection loops, decision events.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Five findings that changed the plan</h3>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:4%">#</th><th style="width:30%">Finding</th><th style="width:44%">Response</th><th>Hits</th></tr></thead>
+      <tbody>
+        <tr><td><span class="num">4</span></td><td><strong>Auto-instrumentation is already solved.</strong> OpenInference ships 30+ integrations — LangGraph, CrewAI, AutoGen, OpenAI Agents SDK, LlamaIndex, Bedrock. OpenLLMetry covers a similar catalog.</td><td><strong>Consume it, don't rebuild it.</strong> Clew ingests OpenInference/OpenLLMetry spans and <em>enriches</em> them with causal attributes. You inherit 30+ frameworks on day one and spend the saved time on the engine and the benchmark.</td><td>M2, M3, M5</td></tr>
+        <tr><td><span class="num">5</span></td><td><strong>GKE Autopilot can't do Local SSD</strong> on most compute classes. The stream processor's state store assumed fast local disk.</td><td><strong>GKE Standard</strong> with Local SSD node pools for the processor and ClickHouse. Autopilot stays an option for the stateless receivers only.</td><td>M1, M3</td></tr>
+        <tr><td><span class="num">6</span></td><td><strong>ClickHouse's vector index has a silent wrong-answer bug</strong> — crash mid-INSERT desyncs the HNSW index and ANN queries return wrong rows with no error. Latency is also poor versus purpose-built ANN.</td><td>Vector search moves to a <strong>separate store</strong> (Qdrant or similar), or stays cut. It was already descope rung 3 — this makes that cut cheaper to take.</td><td>M6</td></tr>
+        <tr><td><span class="num">7</span></td><td><strong>OTel semconv proposals take 5–6 months.</strong> Draft → community feedback → prototype → formal review → merge.</td><td><strong>Submit in November, not January.</strong> Five to six months from November lands in April/May — inside the degree. January submission lands after you graduate.</td><td>M3 <span class="pill acc">moved earlier</span></td></tr>
+        <tr><td><span class="num">8</span></td><td><strong>Cost is real.</strong> A self-managed three-broker Redpanda cluster on GCP is ≈<strong>$665/month by itself</strong>. GKE's free tier covers only $74.40/month. Add ClickHouse and node pools.</td><td>Run the cluster <strong>on a schedule, not 24/7</strong> — only load tests need full scale. Confirm the actual credit balance in week 1 before committing to the architecture. This is now Risk 6.</td><td>all</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Three small corrections</h3>
+  <ul class="tight">
+    <li><strong>Pebble, not RocksDB.</strong> Pure Go, no cgo boundary. RocksDB-via-Go pays roughly 100 ns per operation on FFI — at a million ops/sec that's 100 ms of every second spent on nothing. Pebble is CockroachDB's default storage engine and is production-proven.</li>
+    <li><strong>Redpanda Community Edition is BSL</strong>, not Apache-2.0. Worth one sentence in the report for a project that sells itself as open. Apache Kafka via Strimzi is the swap if license purity matters more than operational simplicity.</li>
+    <li><strong>The academic work exists.</strong> Recent arXiv papers cover observability for delegated execution in agentic systems, structured agent logging (AgentTrace), and OTel tracing plus fault injection for LLM multi-agent systems (llmmas-otel). <em>This is good news</em> — chapter 2 has real citations, and none of them attack the streaming-at-scale problem.</li>
+  </ul>
+
+  <div class="callout gate">
+    <h4>What survived the check, unchanged</h4>
+    <p>The engine bottleneck argument — rebuilding every trace from scratch every two seconds, O(n²) DAG, a thousand bootstrap iterations. The blame bias — summed span durations double-count parallel branches. And your measured baseline: <span class="mono">1,125 spans/s, p95 recon 20,748 ms</span>. Those are yours, they're real, and nobody disputes them.</p>
+  </div>
+</section>
+
+<!-- ================= TODAY ================= -->
+<section id="today">
+  <div class="sec-head"><span class="sec-num">02</span><h2>Where you are today</h2></div>
+  <p class="lede">Write this section down. It justifies the rebuild, and it becomes two chapters of the report. <strong>Advisors reward a team that can indict its own code.</strong></p>
+
+  <h3>The measured baseline</h3>
+  <p class="prose">From <code>docs/benchmark.md</code>, 2026-05-09, on an Apple M2. These are your numbers, not estimates — which is what makes the targets defensible as multiples rather than round numbers pulled from air.</p>
+
+  <div class="stats">
+    <div class="stat stat-head">
+      <div class="stat-k">Metric</div><div class="stat-now">Measured today</div><div class="stat-tgt">295B target</div><div class="stat-note">Why it moves</div>
+    </div>
+    <div class="stat">
+      <div class="stat-k">Throughput, reconstruction on</div>
+      <div class="stat-now">1,125 <span style="opacity:.6">sp/s</span></div>
+      <div class="stat-tgt">150,000 <span style="opacity:.6">sp/s</span></div>
+      <div class="stat-note">133× — and <em>with</em> online DAG reconstruction, which Tempo does not do</div>
+    </div>
+    <div class="stat">
+      <div class="stat-k">Reconstruction lag, p95</div>
+      <div class="stat-now">20,748 ms</div>
+      <div class="stat-tgt">&lt; 500 ms</div>
+      <div class="stat-note">Falls out of incremental streaming, not tuning</div>
+    </div>
+    <div class="stat">
+      <div class="stat-k">API <code style="background:none;border:0;padding:0">GET /traces</code>, p95</div>
+      <div class="stat-now">190 ms</div>
+      <div class="stat-tgt">&lt; 300 ms</div>
+      <div class="stat-note">Held flat at 10⁹ spans instead of 10⁵</div>
+    </div>
+    <div class="stat">
+      <div class="stat-k">Collector flush, p99</div>
+      <div class="stat-now">113 ms</div>
+      <div class="stat-tgt">&lt; 50 ms ack</div>
+      <div class="stat-note">Durability moves to the log, not a local file</div>
+    </div>
+    <div class="stat">
+      <div class="stat-k">Ingest acceptance · WAL durability</div>
+      <div class="stat-now" style="color:var(--good)">1.0000 ✓</div>
+      <div class="stat-tgt">hold</div>
+      <div class="stat-note">Zero loss through a 5s outage. Don't regress this</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <h4>Why reconstruction lag is twenty seconds</h4>
+    <p>Every 2 seconds the engine re-reads <em>every active trace</em> and rebuilds it <strong>from scratch</strong>. DAG reconstruction is <strong>O(n²)–O(n³)</strong> in spans. Blame V2 runs <strong>1,000 bootstrap iterations</strong> per trace. All of it, on all traces, every 2 seconds, on 4 threads.</p>
+      <p>Incremental streaming reconstruction doesn't make this faster. It makes the repeated work <strong>not exist</strong>. That sentence is your single best argument for the rebuild.</p>
+  </div>
+
+  <h3>What's genuinely good — your spec and your test oracle</h3>
+  <p class="prose">A new repo means you reimplement rather than port. That's <em>fine</em>. The 273 Python becomes the written specification and the <strong>differential-test oracle</strong> for the Go rewrite — CI proves the two agree across the whole corpus. That's a stronger engineering story than copying files, and it's a real report chapter.</p>
+
+  <div class="scroller">
+    <table>
+      <thead><tr><th style="width:28%">Asset</th><th style="width:24%">Where</th><th>Role in the rebuild</th></tr></thead>
+      <tbody>
+        <tr><td>Antichain multi-parent inference</td><td><span class="ref">engine/dag.py:79-151</span></td><td>Your best algorithm. Computes the antichain of immediate causal predecessors, discards dominated candidates, preserves fan-in. Reimplement in Go against the Python oracle.</td></tr>
+        <tr><td>Labeled parent provenance</td><td><span class="ref">engine/dag.py</span></td><td><code>explicit</code> / <code>inferred</code> / <code>explicit_plus_fanin</code> / <code>root</code>. Honest uncertainty tracking — keep the concept.</td></tr>
+        <tr><td>Bootstrap CIs on blame</td><td><span class="ref">engine/blame_v2.py:204-292</span></td><td>Seeded, deterministic, tested. Real statistics. Keep — but move it off the hot path.</td></tr>
+        <tr><td>DAG-aware error amplification</td><td><span class="ref">engine/blame_v2.py:80-124</span></td><td>Descendant-count-weighted error blame. Your one structure-aware term.</td></tr>
+        <tr><td>Bucketed ECE / reliability diagram</td><td><span class="ref">sdk/calibration.py:39-107</span></td><td>Calibrates LLM confidence against trace success. Genuinely nice, and underused.</td></tr>
+        <tr><td>K-of-N alert persistence gating</td><td><span class="ref">alerting/worker.py:207-264</span></td><td>Three of the last five before paging. Correct instinct.</td></tr>
+        <tr><td>Incident state machine as dedup key</td><td><span class="ref">alerting/incidents.py:141-193</span></td><td>State lives in the DB, so it survives restarts. Good design.</td></tr>
+        <tr><td>TTFR-vs-staleness lag semantics</td><td><span class="ref">slo/evaluator.py:94-103</span></td><td>Sophisticated. You noticed <code>max(recon) − max(ingest)</code> measures churn, not user-visible latency.</td></tr>
+        <tr><td>Custom SVG waterfall + design system</td><td><span class="ref">ui/src/components/</span></td><td>No charting library, own tick-nicing, coherent palette. Copy this forward nearly as-is.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>What's broken — the receipts</h3>
+  <p class="prose">All verified in the code, not guessed. This list goes in the report twice: <em>Motivation for a Rewrite</em>, and again in <em>Lessons Learned</em>.</p>
+
+  <h4>Correctness bugs that are live right now</h4>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:62%">Bug</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Column-misaligned insert</strong> into <code>decision_reason_chains</code> — 15 values for 16 columns. <code>chain_rank</code> lands in <code>target_span_id</code>, <code>impact_score</code> is dropped entirely. A bare <code>except Exception</code> in the API silently masks it.</td><td><span class="ref">engine/worker.py:346-432</span></td></tr>
+        <tr><td><code>redact_sensitive</code> is imported from <code>shared.governance</code>, then <strong>shadowed</strong> by a local redefinition referencing an unimported <code>REDACT_KEYS</code> → <code>NameError</code> on any dict or list input.</td><td><span class="ref">sdk/core.py:14 vs :153</span></td></tr>
+        <tr><td><code>instrument_decision</code> and <code>decide_then_act</code> pass <code>tenant_id=</code> to a wrapper that doesn't accept it → <strong>TypeError on every call</strong>. Undetected because the demo never uses them.</td><td><span class="ref">sdk/instrument.py:98, :139</span></td></tr>
+        <tr><td><code>/agents/blame</code> references <code>Dict</code> and <code>Any</code>, neither imported → <code>NameError</code> at runtime.</td><td><span class="ref">api/main.py:982</span></td></tr>
+        <tr><td>WAL replay CLI omits <code>tenant_id</code> while the live writer includes it → replayed rows land column-shifted.</td><td><span class="ref">collector/replay_wal.py:53</span></td></tr>
+        <tr><td>Alerting worker hardcodes <code>host="localhost"</code> — it <strong>cannot</strong> run as a container.</td><td><span class="ref">alerting/worker.py:52</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>Design flaws worth fixing on purpose</h4>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:42%">Flaw</th><th>Why it matters</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Vector clock keyed by agent <em>name</em></strong>, not process instance <span class="ref">sdk/core.py:334</span></td><td>Two concurrent invocations of the same agent in one trace <strong>collide</strong>. Your causality model is wrong for parallel same-agent fan-out.</td></tr>
+        <tr><td><strong>Latency blame sums span durations</strong> — no critical path <span class="ref">engine/blame.py:70</span></td><td>Parallel branches double-count. Blame is systematically biased toward fan-out breadth. A real correctness bug in your headline feature.</td></tr>
+        <tr><td>The 0.5 / 0.3 / 0.2 weights are hardcoded in <strong>three separate places</strong></td><td>Never learned, tuned, validated, or configurable.</td></tr>
+        <tr><td>Failure taxonomy is six substring checks; <strong>3 of 8 classes unreachable</strong></td><td><code>span_meta</code> is accepted as a parameter and never used.</td></tr>
+        <tr><td>Token accounting is <code>len(text.split())</code></td><td>Words are not tokens. Systematically 25–33% off on real text.</td></tr>
+        <tr><td><strong>No sampling of any kind</strong> — grepped, zero hits</td><td>100% ingest bounded only by a 10k SDK queue. Cannot survive real volume.</td></tr>
+        <tr><td>Eventual dedup → every read path re-dedups in Python</td><td>Four separate call sites doing the same work the writer should have done once.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>Operations and process</h4>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:38%">Gap</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td><strong>There is no CI.</strong> None.</td><td>No <code>.github/</code>, no Makefile, no <code>pyproject.toml</code>. <code>coverage_gate.py</code> is documented as a "CI gate" whose acceptance is <em>"PR fails when…"</em> — nothing ever runs it.</td></tr>
+        <tr><td><strong>No code-coverage measurement anywhere</strong></td><td>The "coverage gate" is <em>decision</em> coverage over 4 named points. The README suggests <code>--cov</code>; pytest isn't even in <code>requirements.txt</code>.</td></tr>
+        <tr><td><strong>The isolation test has zero assertions</strong></td><td>It prints status codes and calls 200 + 200 a pass. It never compares the two tenants' result sets — while the README claims it tests "cross-tenant data isolation end-to-end."</td></tr>
+        <tr><td><strong>WAL has no volume mount in prod</strong></td><td>The entire durability design dies on container replacement. <code>.dockerignore</code> excludes <code>wal</code>.</td></tr>
+        <tr><td>Alerting worker is in no compose file, no <code>run.sh</code>, no bootstrap</td><td><code>/incidents</code> is permanently empty in production.</td></tr>
+        <tr><td>The UI never authenticates</td><td><code>fetch</code> with no headers at all, so every backend tenancy check collapses to <code>default</code>.</td></tr>
+        <tr><td>ClickHouse <code>:8123</code> and <code>:9000</code> published to the public internet</td><td>Plus unauthenticated writes allowed when <code>TRACE_TENANT_KEYS</code> is unset — which it is, in prod.</td></tr>
+        <tr><td><code>slo_status</code> and <code>incidents</code> have no <code>tenant_id</code> column at all</td><td>Two of seven tables are structurally single-tenant.</td></tr>
+        <tr><td>~190 lines of unreachable dead code after a <code>return</code></td><td>Two older copies of the same handler. Plus a new ClickHouse client opened per request — no pooling.</td></tr>
+        <tr><td><code>GAPS.md</code> is six commits stale</td><td>It marks ~8 completed things as missing. Anyone reading only that file <em>underrates</em> your work.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <h4>The process signal</h4>
+    <p><strong>22 of 38 commits — 58% — landed in the final 48 hours.</strong> One pull request in the project's entire history. No code review trail. That's the pattern this plan has to fight, and it's why Risk&nbsp;4 has teeth rather than platitudes.</p>
+  </div>
+</section>
+
+<!-- ================= ARCHITECTURE ================= -->
+<section id="arch">
+  <div class="sec-head"><span class="sec-num">03</span><h2>Architecture, before and after</h2></div>
+
+  <div class="arch">
+    <div class="arch-col">
+      <div class="arch-hd"><b>Today</b><span>CMPE 273</span></div>
+<pre>LangGraph app
+  └─ @instrument_node
+       │  bespoke gRPC
+       ▼
+  [1 asyncio collector :50051]
+       ├─ WAL: JSON+fsync, local disk
+       │   (ephemeral in prod — no volume)
+       └─ batch 500/1s
+            ▼
+  [1× ClickHouse node, 7 tables]
+            ▲
+  [engine: poll every 2s,
+   rebuild EVERY trace FROM SCRATCH,
+   O(n²)-O(n³) DAG
+   + 1000 bootstrap iters,
+   4 threads] ──────────────┘
+            │
+  [FastAPI :8000]
+   new CH client per request
+   SSE to browser via a 1s DB poll
+            │
+  [React UI, nginx]
+
+6 containers · ONE GCP VM
+docker-compose · no restart policy
+no CI · no auth in the UI</pre>
+    </div>
+
+    <div class="arch-col">
+      <div class="arch-hd"><b>Target</b><span>CMPE 295B</span></div>
+<pre>any OTel app ──OTLP/gRPC + HTTP──┐
+Clew Python SDK ─────────────────┤
+Clew TypeScript SDK ─────────────┘
+              ▼
+  [L4 LB] → [Go OTLP receivers ×N]
+     stateless · autoscaled
+     ├─ tenant authn + quota
+     ├─ admission control
+     ├─ inline PII redaction
+     └─ produce, keyed by trace_id
+              ▼
+  [Redpanda — replicated log
+   acks=all · RF=3]
+              ▼
+  [Go stream processors
+   consumer group by trace_id]
+     ├─ per-trace state in RocksDB
+     ├─ watermarks + timers
+     ├─ Reconstructor (pure Go)
+     ├─ dedup once, at ingest
+     └─ tail-sampling decision
+              ▼
+  [ClickHouse cluster]  [GCS cold]
+   sharded + replicated  [Vector idx]
+              ▼
+  [Query service — pooled,
+   hybrid structured+graph+vector]
+              ▼
+  [Console]      [Control plane
+   OIDC + RBAC    Postgres: tenants,
+                  keys, quotas, audit]
+
+GKE · Terraform · CI/CD w/ load gate
+Prometheus/Grafana · traces itself</pre>
+    </div>
+  </div>
+
+  <h3>The changes that matter</h3>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:17%">Dimension</th><th style="width:20%">Now (measured)</th><th style="width:19%">295A</th><th style="width:19%">295B</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Throughput, reconstruction ON</strong></td><td><span class="num">1,125</span> spans/s</td><td><strong><span class="num">50k</span>/s</strong></td><td><strong><span class="num">150k</span>/s</strong> + documented breaking point</td><td>The real claim. Tempo does ~30k/distributor with reconstruction <em>off</em></td></tr>
+        <tr><td><strong>Reconstruction tax</strong></td><td>n/a — never measured</td><td>measured, any value</td><td>measured + reduced</td><td><strong>The headline metric.</strong> Throughput with the graph ÷ throughput without it</td></tr>
+        <tr><td>Reconstruction lag p95</td><td><span class="num">20,748</span> ms</td><td>&lt; <span class="num">2,000</span> ms</td><td>&lt; <span class="num">500</span> ms</td><td>Falls out of incremental streaming</td></tr>
+        <tr><td>Wire protocol</td><td>bespoke proto, no tenant field</td><td>OTLP + OpenInference ingest</td><td>+ causal semconv extension in review</td><td>Interoperability, not invention</td></tr>
+        <tr><td>Instrumentation reach</td><td>1 framework (LangGraph), hand-written</td><td><strong>30+ via OpenInference</strong>, enriched</td><td>+ enrichment for 4 verified end-to-end</td><td>Consume the solved problem</td></tr>
+        <tr><td>Ingest tier</td><td>1 Python asyncio process</td><td>N Go receivers, autoscaled</td><td>multi-zone</td><td>Python won't produce the numbers</td></tr>
+        <tr><td>Durability</td><td>local JSON+fsync — <strong>lost on redeploy</strong></td><td>replicated log, acks=all, RF=3</td><td>+ tiered cold storage</td><td>Today's guarantee is fake in prod</td></tr>
+        <tr><td>Reconstruction</td><td>poll + full recompute every 2s</td><td>streaming, incremental, Pebble state</td><td>+ late-span repair path</td><td>The biggest algorithmic upgrade</td></tr>
+        <tr><td>Causality</td><td>per-agent-<em>name</em> VC — collides</td><td>per-instance ID, bounded encoding</td><td>+ measured tradeoff curve</td><td>Current model is <strong>incorrect</strong> for parallel fan-out</td></tr>
+        <tr><td>Latency blame</td><td>sum of spans — double-counts</td><td><strong>critical-path / slack</strong></td><td>+ counterfactual Shapley</td><td>Current blame is measurably biased</td></tr>
+        <tr><td>Dedup</td><td>re-deduped at every read path</td><td>deduped once, at ingest</td><td>—</td><td>Reads should never do this</td></tr>
+        <tr><td>Storage</td><td>1 node, no secondary indexes</td><td>2 shards × 2 replicas</td><td>tiered hot/warm/cold + GCS</td><td>The scale claim needs a real cluster</td></tr>
+        <tr><td>Sampling</td><td>none — store 100%</td><td>none (still)</td><td>policy-driven head + tail</td><td>You cannot store 150k/s</td></tr>
+        <tr><td>Search</td><td>structured filters only</td><td>structured + graph</td><td>+ semantic via a <strong>separate</strong> vector store</td><td>ClickHouse ANN has a silent-wrong-answer bug</td></tr>
+        <tr><td>Tenancy</td><td>env key map; 2 tables lack the column</td><td>control plane, quotas, <strong>real</strong> isolation tests</td><td>+ OIDC, RBAC, audit, pen-test</td><td>Table stakes for a SaaS claim</td></tr>
+        <tr><td>Deploy</td><td>1 VM, docker-compose</td><td><strong>GKE Standard</strong> + Terraform + CI/CD</td><td>+ blue/green, chaos, DR drill</td><td>Autopilot can't give Local SSD to the state store</td></tr>
+        <tr><td>CI</td><td><strong>none</strong></td><td>full pipeline, blocking gates</td><td>+ load-test regression gate</td><td>Non-negotiable</td></tr>
+        <tr><td>Self-observability</td><td>hand-rolled HTTP metrics server</td><td>Prometheus/OTel everywhere</td><td>+ dogfooding: traces itself</td><td>Demos beautifully</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Technical risks visible now, before any code</h3>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:24%">Risk</th><th style="width:36%">Why it's hard</th><th>Do this in Month 1</th></tr></thead>
+      <tbody>
+        <tr><td>Hot-trace partition skew</td><td>Partitioning by <code>trace_id</code> buys locality, but one long agent loop hot-spots a single partition</td><td>Design a sub-key / spill escape hatch up front. Put skew into the load generator</td></tr>
+        <tr><td>Traces that never end</td><td>Agents run for hours. You cannot "wait for trace completion" to emit</td><td>Emit <strong>incremental</strong> reconstructions on a timer, final on watermark. Design it now, not in M5</td></tr>
+        <tr><td>At-least-once into ClickHouse</td><td>The log redelivers. ReplacingMergeTree dedups only <em>eventually</em> — you already know this pain</td><td>Idempotent writes keyed <code>(tenant, trace, span)</code>, commit offsets after write</td></tr>
+        <tr><td>Bounded encoding may lose accuracy</td><td>It might simply be worse than plain vector clocks</td><td>Frame it as a tradeoff curve you <em>characterize</em>, not a win you must prove</td></tr>
+        <tr><td>Embedding at line rate is impossible</td><td>100k spans/s × an embedding model = no</td><td>Embed a sampled subset plus 100% of errors. A design decision — say so out loud</td></tr>
+        <tr><td>Go + Kubernetes, × 4 people</td><td>Nobody has shipped Go or run a cluster, and under rotation <em>everyone</em> has to</td><td>Explicit ramp week. Go is the easy part; Kubernetes is the risk</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= ORG ================= -->
+<section id="org">
+  <div class="sec-head"><span class="sec-num">04</span><h2>How the work is organized</h2></div>
+  <p class="lede">Everyone does a bit of everything — right instinct, because all four of you have to defend the whole system in the final presentation and a siloed team can't. But "everyone owns everything" with no structure means nobody owns anything. So: <strong>rotation for breadth, stewardship for continuity.</strong></p>
+
+  <h3>First, the walking skeleton</h3>
+  <p class="prose">A new repo removes your safety net. There is no incremental migration — nothing works until everything works. The single most important de-risking move is to build the ugliest possible end-to-end path <em>before</em> anyone builds anything good.</p>
+
+  <div class="callout gate">
+    <h4>Week 3 · hard gate</h4>
+    <p>One hardcoded span goes into a Go receiver, through Redpanda, through a stub processor that does nothing but forward it, into ClickHouse, out of a query endpoint, and renders as a row in a React page. Deployed on GKE. Triggered by CI.</p>
+    <p>No auth. No DAG. No blame. No tests worth the name. <strong>Ugly is the point.</strong></p>
+  </div>
+
+  <p class="prose">Everything after this thickens a working pipe instead of assembling parts that have never met. All four of you build it together, in one room. It's also how the whole team learns Go, Redpanda and GKE at once, which you'd otherwise pay for four times separately.</p>
+
+  <h3>Four subsystems, rotating in two-month blocks</h3>
+
+  <div class="waterfall">
+    <div class="wf-grid">
+      <div></div>
+      <div class="wf-month">Sep</div><div class="wf-month">Oct</div>
+      <div class="wf-month">Nov</div><div class="wf-month">Dec</div>
+      <div class="wf-month">Jan</div>
+      <div class="wf-month">Feb</div><div class="wf-month">Mar</div>
+      <div class="wf-month">Apr</div><div class="wf-month">May</div>
+
+      <div class="wf-name">Saransh</div>
+      <div class="wf-bar b1" style="grid-column: span 2">S1 Surface</div>
+      <div class="wf-bar b4" style="grid-column: span 2">S4 Platform</div>
+      <div class="wf-bridge">bridge</div>
+      <div class="wf-bar b2" style="grid-column: span 2">S2 Data</div>
+      <div class="wf-bar b3" style="grid-column: span 2">S3 Engine</div>
+
+      <div class="wf-name">Vandan</div>
+      <div class="wf-bar b3" style="grid-column: span 2">S3 Engine</div>
+      <div class="wf-bar b1" style="grid-column: span 2">S1 Surface</div>
+      <div class="wf-bridge">bridge</div>
+      <div class="wf-bar b4" style="grid-column: span 2">S4 Platform</div>
+      <div class="wf-bar b2" style="grid-column: span 2">S2 Data</div>
+
+      <div class="wf-name">Neerja</div>
+      <div class="wf-bar b2" style="grid-column: span 2">S2 Data</div>
+      <div class="wf-bar b3" style="grid-column: span 2">S3 Engine</div>
+      <div class="wf-bridge">bridge</div>
+      <div class="wf-bar b1" style="grid-column: span 2">S1 Surface</div>
+      <div class="wf-bar b4" style="grid-column: span 2">S4 Platform</div>
+
+      <div class="wf-name">Kavan</div>
+      <div class="wf-bar b4" style="grid-column: span 2">S4 Platform</div>
+      <div class="wf-bar b2" style="grid-column: span 2">S2 Data</div>
+      <div class="wf-bridge">bridge</div>
+      <div class="wf-bar b3" style="grid-column: span 2">S3 Engine</div>
+      <div class="wf-bar b1" style="grid-column: span 2">S1 Surface</div>
+    </div>
+
+    <div class="wf-legend">
+      <div class="wf-leg"><i style="background:var(--s1)"></i><b>S1 Surface</b> — semconv, SDKs, auto-instrumentation, conformance kit, docs, console</div>
+      <div class="wf-leg"><i style="background:var(--s2)"></i><b>S2 Data Plane</b> — Go receivers, Redpanda, stream runtime, ClickHouse, sampling, load generator</div>
+      <div class="wf-leg"><i style="background:var(--s3)"></i><b>S3 Engine</b> — causal model, reconstruction, attribution, retrieval, query planner</div>
+      <div class="wf-leg"><i style="background:var(--s4)"></i><b>S4 Platform</b> — control plane, tenancy, security, SLO, Terraform, GKE, CI/CD, chaos, DR</div>
+    </div>
+    <p class="wf-cap">A Latin square: every person does every subsystem exactly once, for two months. Read it the way your own product reads a trace — four lanes, spans laid out in time.</p>
+  </div>
+
+  <p class="prose"><strong>Why block 1 starts this way.</strong> Saransh already knows the SDK; Vandan already knows the engine. That gets the two hardest-to-bootstrap subsystems moving on day one. Neerja and Kavan start on the two fully greenfield subsystems, where nobody on the team has an advantage anyway. After block 1, everyone rotates into something that already exists, has tests, and has a handoff doc — <em>you never rotate into a blank page</em>.</p>
+
+  <h3>The rotation tax, stated honestly</h3>
+  <p class="prose">Rotation will cost roughly <strong>15–25% throughput</strong> versus specializing. Context-switching between Go, Terraform, React and causality math is genuinely slower. Budget <strong>≈2,200 effective hours</strong>, not the nominal 2,750. Three things make it survivable, and all three are non-negotiable:</p>
+
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:26%">Mechanism</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><td>Interface contracts</td><td>They matter <em>more</em> under rotation, not less. They're the only thing that stays constant while people move.</td></tr>
+        <tr><td>Handoff week</td><td>The last week of every block, the outgoing owner pairs with the incoming one. Not a document dump — they work a real ticket together.</td></tr>
+        <tr><td>Handoff doc, mandatory</td><td>Every block ends with an updated <code>docs/subsystems/&lt;S&gt;.md</code>: how it works, what's half-built, what you'd do next, where the bodies are buried. <strong>The block is not complete without it.</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Four permanent stewardships</h3>
+  <p class="prose">These never rotate. About 2–3 hrs/week each. They're <em>process</em> ownership, not subsystem ownership — everyone still writes Go, Terraform, React and algorithms across the eight months.</p>
+
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:20%">Steward</th><th style="width:14%">Owner</th><th>Owns for all eight months</th></tr></thead>
+      <tbody>
+        <tr><td>Release &amp; Standards</td><td><strong>Saransh</strong></td><td>The semconv version, PyPI/npm releases, the conformance kit, the public docs. The standard needs one voice across eight months or it forks.</td></tr>
+        <tr><td>Correctness</td><td><strong>Vandan</strong></td><td>The benchmark corpus, ground-truth scenarios, the accuracy harness, the pre-registered evaluation. The numbers need one keeper or they drift.</td></tr>
+        <tr><td>Build &amp; Quality</td><td><strong>Neerja</strong></td><td>CI, test gates, the load-test regression gate, dependency hygiene, code-review policy. You have no CI today; it needs a permanent owner.</td></tr>
+        <tr><td>Ops &amp; Cost</td><td><strong>Kavan</strong></td><td>Deploy pipeline, cluster health, dashboards, on-call rotation, the cloud budget. Infra rots without an owner, and credits burn fast.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= TIMELINE ================= -->
+<section id="timeline">
+  <div class="sec-head"><span class="sec-num">05</span><h2>Month by month</h2></div>
+  <p class="lede">Columns are <strong>subsystems</strong>, not people. Look up who's in which subsystem in the rotation above.</p>
+
+  <h3>295A · Fall 2026</h3>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr>
+        <th style="width:9%"></th>
+        <th style="width:23%"><span style="color:var(--s1)">S1 · Surface</span></th>
+        <th style="width:23%"><span style="color:var(--s2)">S2 · Data Plane</span></th>
+        <th style="width:23%"><span style="color:var(--s3)">S3 · Engine</span></th>
+        <th><span style="color:var(--s4)">S4 · Platform</span></th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>M1 · Sep</strong><br><span class="ref">Foundation</span></td>
+          <td><strong>Weeks 1–3: all hands on the walking skeleton.</strong> Then a <strong>gap analysis against OTel GenAI semconv</strong>: it already gives you <code>create_agent</code>, <code>invoke_agent</code>, <code>execute_tool</code>, <code>plan</code>, <code>retrieval</code>. Write down precisely what it <em>can't</em> express — fan-in, retry lineage, reflection loops, decision events — and design <code>clew.causal.*</code> as an additive extension carried on span links. Python SDK emitting <strong>real OTLP</strong>. <strong>Fix the per-agent-name vector clock</strong> → per-instance IDs. Conformance kit v0.</td>
+          <td>Redpanda vs Kafka vs Pub/Sub → <strong>recommend Redpanda</strong> (Community Edition is BSL, not Apache — one line in the report; Kafka via Strimzi is the swap if that matters). Stand it up. Go OTLP receiver. Internal envelope and topic layout, partitioned by <code>trace_id</code>. Harness proving ingest→log at <strong>&gt;10k spans/s on one node</strong>.</td>
+          <td>Formalize the causality model: which edge types exist (invoke, handoff, data-dep, retry, fan-in) and how each is derived. Design the bounded encoding. Write <code>Reconstructor</code> as a <strong>pure library</strong> with a frozen interface. Reimplement the antichain frontier in Go against the Python oracle. Build the <strong>ground-truth fault-injection scenario library</strong>.</td>
+          <td><strong>Build CI first — there is none today.</strong> Actions: lint → test → build → push → deploy-dev. Terraform: VPC, <strong>GKE Standard</strong> with a Local SSD node pool (Autopilot can't give the state store fast local disk), Artifact Registry, Secret Manager, GCS, Cloud SQL. Control-plane data model + API contract <strong>frozen</strong> so everyone can code against it. <strong>Week 1: confirm the actual GCP credit balance</strong> before the architecture is locked — see Risk 6.</td>
+        </tr>
+        <tr>
+          <td><strong>M2 · Oct</strong><br><span class="ref">Core subsystems</span></td>
+          <td><strong>OpenInference/OpenLLMetry ingestion + causal enrichment</strong> — you inherit 30+ framework integrations instead of writing four. Verify LangGraph and LangChain end to end. Decision-event API final. SDK ships to the Go receiver over OTLP. Console shell + trace list against the (mocked) query contract. <code>clew</code> on TestPyPI.</td>
+          <td>Batching, compression, backpressure, per-tenant rate limiting, <strong>ingest-time dedup</strong>. ClickHouse cluster: 2 shards × 2 replicas. <strong>Load generator v1</strong> — controllable fan-out, depth, payload size, error rate, burstiness, and hot-trace skew.</td>
+          <td>Streaming reconstruction: incremental, out-of-order tolerant, bounded memory. <strong>Property tests: any arrival permutation → identical DAG.</strong> Go/Python differential tests in CI. Accuracy-vs-window-size harness. Query API v1 — pooled, <strong>parameterized</strong> SQL.</td>
+          <td>Control-plane service live: tenant CRUD, hashed and rotatable keys, quota accounting. Client lib with local cache and a <strong>written</strong> fail-open/fail-closed decision. Prometheus + Grafana + Loki, base dashboards.</td>
+        </tr>
+        <tr>
+          <td><strong>M3 · Nov</strong><br><span class="ref">Thicken the pipe</span></td>
+          <td><strong>Submit the <code>clew.causal.*</code> extension to the OTel GenAI semconv SIG — in November, not January.</strong> The process runs 5–6 months; November lands it inside the degree, January lands it after you graduate. Verify CrewAI + one more framework end to end via OpenInference. TypeScript SDK v0. Console: trace detail, waterfall and DAG on the real API. Docs site live.</td>
+          <td><strong>Stream processor runtime</strong>: consumer group, per-trace <strong>Pebble</strong> state (pure Go — RocksDB via cgo costs ~100 ns per op on the FFI boundary), watermarks and timers, calls the Reconstructor, <strong>idempotent</strong> ClickHouse writes. The skeleton becomes a real pipeline.</td>
+          <td><strong>Critical-path latency attribution</strong> replacing summed-duration blame — this fixes a real bias in the current system. Root-cause chains. Query API complete against the frozen contract, so S1 is unblocked.</td>
+          <td>Policy engine v1: redaction, retention tiers, sampling policies, enforced at ingest. <strong>Tenant-isolation fuzz suite that actually asserts</strong> — compares result sets across tenants and blocks the PR on failure.</td>
+        </tr>
+        <tr>
+          <td><strong>M4 · Dec</strong><br><span class="ref">295A gate</span></td>
+          <td>SDK <code>0.1.0</code> on PyPI. Docs site public. Conformance kit runs in CI against the live cluster. Console demo-ready.</td>
+          <td><strong>50k spans/s sustained with reconstruction ON</strong>, p99 ack &lt; 100 ms, <strong>zero loss</strong> across a broker restart <em>and</em> a receiver kill. <strong>First reconstruction-tax number</strong>, measured against the same pipeline with reconstruction disabled. Load test automated in CI. Runbook.</td>
+          <td><strong>≥99.9% DAG accuracy</strong> on the corpus including out-of-order and late spans. Per-trace memory characterized. <strong>Recon lag p95 &lt; 2s</strong>, from 20.7s. Encoding tradeoff curve reported.</td>
+          <td><strong>One-command deploy from CI to GKE.</strong> Dashboards and alerts live. Isolation suite green. Secrets in Secret Manager. Cost dashboard and budget alerts.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <h4>Bridge · January 2027 — deliberately light, ~5 hrs/week each</h4>
+    <p>Do not plan features here; half the team will be travelling. Instead: <strong>write report chapters 1–6 from the 295A work while it's fresh</strong> — the highest-leverage thing you do all year. Pay down whatever the December crunch left behind. <strong>Chase the semconv proposal you filed in November</strong> — community feedback lands around now, and reference prototypes are what move it forward. One person spikes the embedding model and vector index choice so February starts warm. And <strong>block 2 → 3 handoff docs are due before the semester starts</strong>, not during week one.</p>
+  </div>
+
+  <h3>295B · Spring 2027</h3>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr>
+        <th style="width:9%"></th>
+        <th style="width:23%"><span style="color:var(--s1)">S1 · Surface</span></th>
+        <th style="width:23%"><span style="color:var(--s2)">S2 · Data Plane</span></th>
+        <th style="width:23%"><span style="color:var(--s3)">S3 · Engine</span></th>
+        <th><span style="color:var(--s4)">S4 · Platform</span></th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>M5 · Feb</strong><br><span class="ref">Advanced</span></td>
+          <td>TS SDK <code>0.1</code> on npm. Two more frameworks verified end to end. Console: cross-trace analytics, saved views, trace comparison. <strong>Reference prototype for the semconv proposal</strong> — this is what carries it through formal review.</td>
+          <td><strong>Tail sampling</strong> in the stream tier, driven by policy. <strong>Tiered storage</strong>: hot SSD → GCS cold via ClickHouse disk policies, cold-read latency measured. Large payloads offloaded to GCS, content-addressed.</td>
+          <td><strong>Counterfactual attribution</strong>: Shapley value over the DAG with Monte-Carlo sampling, evaluated against injected ground truth (precision@1 on "which agent caused it"). Critical-path stays default; Shapley behind a flag.</td>
+          <td>Console authn via Google OIDC. RBAC. Audit log. <strong>SLOs rebuilt on real Prometheus</strong> with multi-window multi-burn-rate alerting — you currently have thresholds but no error budget and no burn rate.</td>
+        </tr>
+        <tr>
+          <td><strong>M6 · Mar</strong><br><span class="ref">Scale &amp; harden</span></td>
+          <td>Console at scale: virtualized lists, progressive rendering for 10k-span traces, server-side aggregation. <strong>Publish the SDK overhead benchmark</strong> — added latency, CPU, memory per span.</td>
+          <td>Push to <strong>150k spans/s with reconstruction on</strong>: profile, fix, handle partition skew, go multi-zone. <strong>Find and document the breaking point.</strong> Measure cost per million spans. Chaos: kill brokers, shards and nodes <em>under load</em>.</td>
+          <td>Semantic layer: embedding model, <strong>GPU batch inference</strong> on sampled spans, <strong>a separate vector store</strong> — not ClickHouse ANN, which silently returns wrong rows after a crash mid-INSERT — and a hybrid query planner across structured, graph and vector predicates. "Find traces like this one."</td>
+          <td>Incident lifecycle actually <strong>deployed</strong> this time. Alertmanager routing, on-call runbooks. Chaos-engineering suite. Autoscaling and load shedding.</td>
+        </tr>
+        <tr>
+          <td><strong>M7 · Apr</strong><br><span class="ref">Edges</span></td>
+          <td>Semantic-search UI, failure-cluster explorer, SLO and incident views. <strong>Adoption push</strong>: integrate with two external OSS agent projects, land two outside users, collect written feedback.</td>
+          <td>Exactly-once-ish writes proven. Retention and compaction. <strong>Recovery objectives measured</strong> — time to drain a one-hour backlog. GPU embedding batcher at sampled rate.</td>
+          <td>Failure-mode clustering over embeddings plus a "novel failure" signal. Query-planner cost model and result cache. Edge cases: 100k-span traces, infinite agent loops, traces open six hours.</td>
+          <td>Threat model. Dependency and container scanning, distroless non-root images. <strong>Pen-test tenant isolation.</strong> PII-redaction validation. <strong>DR drill with measured RTO/RPO.</strong></td>
+        </tr>
+        <tr>
+          <td><strong>M8 · May</strong><br><span class="ref">Ship</span></td>
+          <td><code>1.0</code> releases. Docs polish. Screencast. <strong>Demo script rehearsed three times.</strong></td>
+          <td>Final benchmark run against <strong>four baselines</strong>: Tempo, Jaeger, self-hosted Langfuse, and a raw OTel Collector. Report chapters: data plane, storage, methodology.</td>
+          <td>Final accuracy and latency evaluation, ablations. Report chapters: causality, attribution, query.</td>
+          <td>Production Readiness Review. Final ops evaluation. Report chapters: platform, security, reliability.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= CONTRACTS ================= -->
+<section id="contracts">
+  <div class="sec-head"><span class="sec-num">06</span><h2>Integration contracts</h2></div>
+  <p class="lede">One <code>contracts/</code> directory at the root of the new monorepo. Changes need two approvals. Under rotation these are <strong>load-bearing</strong> — they're the only thing that stays constant while people move between subsystems every two months.</p>
+
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:5%">#</th><th style="width:26%">Contract</th><th style="width:46%">Artifact</th><th>Frozen by</th></tr></thead>
+      <tbody>
+        <tr><td><span class="num">1</span></td><td><code>clew-semconv</code> attribute spec</td><td>Versioned Markdown + JSON Schema + golden OTLP payloads</td><td><strong>End M1</strong> (v0.1) → v1.0 by M5</td></tr>
+        <tr><td><span class="num">2</span></td><td>OTLP ingest surface</td><td>The OpenTelemetry spec. No negotiation</td><td>Day 1</td></tr>
+        <tr><td><span class="num">3</span></td><td>Internal event envelope + topic layout</td><td>Protobuf schema in <code>contracts/</code>, schema registry</td><td><strong>End M1</strong></td></tr>
+        <tr><td><span class="num">4</span></td><td><code>Reconstructor</code> library interface</td><td>Go interface, pure, no I/O: <code>Apply(state, span) → (state, []Emit)</code> and <code>OnTimer(state, watermark) → (state, []Emit)</code></td><td><strong>End M1</strong></td></tr>
+        <tr><td><span class="num">5</span></td><td>ClickHouse schema</td><td>Versioned migrations in <code>contracts/schema/</code></td><td>M2, versioned after</td></tr>
+        <tr><td><span class="num">6</span></td><td>Query API</td><td>OpenAPI 3.1; TypeScript types <strong>generated in CI</strong>, never hand-written</td><td><strong>End M2</strong></td></tr>
+        <tr><td><span class="num">7</span></td><td>Control-plane API</td><td>gRPC + OpenAPI, including cache TTL and fail-mode</td><td><strong>End M1</strong></td></tr>
+        <tr><td><span class="num">8</span></td><td>Policy document schema</td><td>YAML schema for sampling, redaction, retention</td><td><strong>End M2</strong></td></tr>
+        <tr><td><span class="num">9</span></td><td>Telemetry conventions</td><td>Metric names, label sets including <code>tenant_id</code>, self-trace naming</td><td><strong>End M1</strong></td></tr>
+        <tr><td><span class="num">10</span></td><td>Benchmark result schema</td><td>JSON result file + regression thresholds</td><td><strong>End M2</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <h4>The rule that makes parallel work actually work</h4>
+    <p>Every contract ships with a <strong>fake implementation on day one</strong>. A fake control plane. A fake query API. A fake reconstructor. Nobody ever waits for someone else's code — only for their contract.</p>
+  </div>
+</section>
+
+<!-- ================= RISK ================= -->
+<section id="risk">
+  <div class="sec-head"><span class="sec-num">07</span><h2>Risk register</h2></div>
+
+  <div class="scroller">
+    <table>
+      <thead><tr><th style="width:4%">#</th><th style="width:22%">Risk</th><th style="width:30%">Why it's real for you</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="num">1</span></td>
+          <td><strong>Nothing works until everything works.</strong> New repo, no incremental migration, no safety net</td>
+          <td>This is the risk that kills from-scratch rewrites. You gave up the strangler-fig option when you chose a new repo</td>
+          <td><strong>Walking skeleton in weeks 1–3</strong> — ugly end-to-end before anything good, then thicken. Keep the 273 system <strong>deployed at its current GCP IP</strong> all through 295A as comparison baseline and demo fallback. The 295A gate is <em>"parity + 44× throughput with the graph on,"</em> not <em>"everything is new."</em></td>
+        </tr>
+        <tr>
+          <td><span class="num">2</span></td>
+          <td><strong>Redpanda + GKE + a ClickHouse cluster eat the whole semester</strong></td>
+          <td>Nobody has run any of these, and under rotation <em>everyone</em> has to learn all of them</td>
+          <td>Managed where possible. Timeboxed M1 spikes with a <strong>written decision deadline</strong>. Maintain a <strong>single-node profile that always works</strong> for demos. If GKE isn't stable by Oct 15, fall back to a managed instance group — and say so in the report.</td>
+        </tr>
+        <tr>
+          <td><span class="num">3</span></td>
+          <td><strong>The benchmark isn't credible — no real user data, and strong baselines</strong></td>
+          <td>A reviewer's first question is <em>"is this workload realistic?"</em> Your current benchmark is 4 spans per trace with mocked LLM latency. And your baselines are no longer strawmen: Tempo is battle-tested, Langfuse is a ClickHouse product</td>
+          <td>Make the <strong>workload generator a first-class deliverable with a published methodology.</strong> Calibrate distributions against public cluster traces. Build a <strong>golden corpus</strong> by running LangGraph and CrewAI against real LLM APIs — you have the budget. Report <strong>relative</strong> numbers against Tempo, Jaeger, self-hosted Langfuse and a raw OTel Collector on the identical generator, so absolute realism matters less. And lean on the reconstruction tax: it's a <em>ratio measured inside your own system</em>, which is immune to every "is your hardware fair?" objection.</td>
+        </tr>
+        <tr>
+          <td><span class="num">4</span></td>
+          <td><strong>You burst at deadlines.</strong> 22 of 38 commits in the final 48 hours. One PR ever. No code review. Now compounded by rotation, where a dropped ball is invisible until handoff</td>
+          <td>That's your observed pattern, not a hypothesis. 20 hrs/week on top of classes will not distribute evenly</td>
+          <td>Monthly gates with <strong>written evidence, not status updates</strong>. Weekly "demo or explain." <strong>PRs required, CI blocking</strong> — Neerja's standing stewardship. <strong>Handoff docs gate the end of every block</strong>: you cannot rotate out until yours is written.</td>
+        </tr>
+        <tr>
+          <td><span class="num">5</span></td>
+          <td><strong>The new algorithm loses to the baseline</strong></td>
+          <td>Bounded causal encoding may be worse than plain vector clocks. Shapley may not beat critical-path. <em>Note the reconstruction tax itself is immune</em> — any value is a result — but these two are not</td>
+          <td><strong>Pre-register the evaluation in M2</strong> — write down what you'll measure and what counts as success <em>before</em> you have results. Define success as <em>"we characterized the tradeoff curve,"</em> not <em>"we won."</em> A well-measured negative result is a legitimate contribution. Ship the simple thing as default, the fancy thing behind a flag.</td>
+        </tr>
+        <tr>
+          <td><span class="num">6</span></td>
+          <td><strong>Cloud credits run out in month five</strong></td>
+          <td>A self-managed three-broker Redpanda cluster on GCP is ≈<strong>$665/month on its own</strong>. Add ClickHouse, GKE node pools with Local SSD, and egress. GKE's free tier covers $74.40/month. Running this 24/7 for eight months is a four-figure bill, possibly five</td>
+          <td><strong>Confirm the actual credit balance in week 1</strong>, before the architecture is locked. Then: the full cluster runs <strong>on a schedule, not continuously</strong> — only load tests need full scale, and they're measured in hours, not weeks. Dev work goes against the single-node profile. Budget alerts at 50/75/90%. Ephemeral load-test clusters, torn down on completion. If credits are thin, the descope ladder starts at rung 5 (single-tier storage) and rung 6 (single zone) rather than the top.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>Two more to watch</h4>
+  <ul class="tight">
+    <li><strong>The convention moves under you.</strong> OTel GenAI semconv is in active Development — attributes can change during your project. Pin a version, state it, and re-check at each gate. A spec that shifts in March is annoying; one that shifts silently is a broken conformance kit.</li>
+    <li><strong>Advisor drift.</strong> No advisor is named anywhere in the current repo. Lock one in week one, then meet monthly with a one-page written update and the gate evidence. An advisor surprised in April is an advisor who says no in May.</li>
+  </ul>
+
+  <h3>Descope ladder — decide this now, not in April</h3>
+  <p class="prose">You've chosen a high-workload plan. Good. But agree the cut order <em>while you're calm</em>, so a bad month becomes a decision instead of a panic. Cut strictly top-down.</p>
+
+  <div class="ladder">
+    <div class="rung"><div class="rung-n">1</div><div class="rung-w">Third and fourth framework auto-instrumentation — keep LangGraph plus one</div><div class="rung-c">Small. The adoption story thins slightly</div></div>
+    <div class="rung"><div class="rung-n">2</div><div class="rung-w">TypeScript SDK — Python only</div><div class="rung-c">Moderate. Weakens "open standard" a little</div></div>
+    <div class="rung"><div class="rung-n">3</div><div class="rung-w">Semantic search and GPU embedding — the whole vector layer</div><div class="rung-c">Fully severable, and cheaper to cut now it needs its own vector store</div></div>
+    <div class="rung"><div class="rung-n">4</div><div class="rung-w">Counterfactual Shapley attribution — ship critical-path only</div><div class="rung-c">Loses a nice chapter; critical-path is still a real improvement</div></div>
+    <div class="rung"><div class="rung-n">5</div><div class="rung-w">Tiered cold storage — hot tier only</div><div class="rung-c">Weakens the scale story at the margin</div></div>
+    <div class="rung"><div class="rung-n">6</div><div class="rung-w">Multi-zone — single zone</div><div class="rung-c">Same</div></div>
+    <div class="rung stop"><div class="rung-n">⛔</div><div class="rung-w">Do not cut below this line. Everything remaining is load-bearing for the two headline claims: OTLP + OpenInference ingest + the causal extension + conformance kit · Go receivers + Redpanda + stream processor · <strong>streaming reconstruction and the tax measurement</strong> · the ClickHouse cluster · multi-tenancy with real isolation tests · CI/CD to GKE · the workload generator · the benchmark against all four baselines.</div></div>
+  </div>
+</section>
+
+<!-- ================= GATE ================= -->
+<section id="gate">
+  <div class="sec-head"><span class="sec-num">08</span><h2>The 295A gate</h2></div>
+  <p class="lede">Minimum viable 295A is not "some of everything." It's a <strong>thin vertical slice at a quarter of the target scale</strong>, with every architectural bet already proven. Six criteria, all binary, all demonstrable in fifteen minutes.</p>
+
+  <div class="gates">
+    <div class="gate">
+      <div class="gate-n">01</div>
+      <div class="gate-c">An <strong>unmodified</strong> OTel-instrumented agent app exports OTLP to Clew and its trace is queryable in the console.</div>
+      <div class="gate-p">Proves · the open-standard claim</div>
+    </div>
+    <div class="gate">
+      <div class="gate-n">02</div>
+      <div class="gate-c"><strong>50k spans/s sustained with reconstruction ON</strong> — 44× today's 1,125 — p99 ingest ack &lt; 100 ms, <strong>zero data loss</strong> across a broker restart <em>and</em> a receiver kill. Plus the <strong>first reconstruction-tax number</strong>, measured against the same pipeline with reconstruction disabled.</div>
+      <div class="gate-p">Proves · the claim, at ⅓ of the final target</div>
+    </div>
+    <div class="gate">
+      <div class="gate-n">03</div>
+      <div class="gate-c">Streaming reconstruction gives the <strong>correct DAG for ≥99.9%</strong> of the benchmark corpus, including out-of-order and late spans, with <strong>bounded</strong> per-trace memory and recon lag p95 &lt; 2s.</div>
+      <div class="gate-p">Proves · the algorithm claim</div>
+    </div>
+    <div class="gate">
+      <div class="gate-n">04</div>
+      <div class="gate-c">Two tenants <strong>cannot</strong> see each other's data, proven by a fuzz suite that <strong>compares result sets</strong> and blocks the PR — not the current test that prints "200 and 200, ✅".</div>
+      <div class="gate-p">Proves · multi-tenancy is real</div>
+    </div>
+    <div class="gate">
+      <div class="gate-n">05</div>
+      <div class="gate-c"><strong>One command</strong> deploys from CI to GKE, with dashboards and alerts live.</div>
+      <div class="gate-p">Proves · ops depth. You have no CI today</div>
+    </div>
+    <div class="gate">
+      <div class="gate-n">06</div>
+      <div class="gate-c">The written <strong>parity checklist against the 273 system passes</strong> — both systems run the same workload, side by side.</div>
+      <div class="gate-p">Proves · you didn't go backwards</div>
+    </div>
+  </div>
+
+  <p class="prose" style="margin-top:20px">All six run against the deployed cluster, and you never fall back to the 273 system to make a demo work.</p>
+
+  <h3>295A versus 295B</h3>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:18%"></th><th style="width:38%">295A · Dec 2026</th><th>295B · May 2027</th></tr></thead>
+      <tbody>
+        <tr><td>Throughput <em>with reconstruction</em></td><td><span class="num">50k</span> spans/s</td><td><span class="num">150k</span> spans/s, multi-zone — <strong>and where it breaks</strong></td></tr>
+        <tr><td><strong>Reconstruction tax</strong></td><td>measured once</td><td>measured, reduced, and compared against 4 baselines</td></tr>
+        <tr><td>Recon lag p95</td><td>&lt; <span class="num">2</span> s</td><td>&lt; <span class="num">500</span> ms</td></tr>
+        <tr><td>Storage</td><td>2 shards × 2 replicas, hot only</td><td>Tiered hot/warm/cold + GCS, large-payload offload</td></tr>
+        <tr><td>Sampling</td><td>none</td><td>Policy-driven head + tail</td></tr>
+        <tr><td>Attribution</td><td>Critical-path latency — fixes today's bias</td><td>+ counterfactual Shapley against ground truth</td></tr>
+        <tr><td>Search</td><td>structured + graph</td><td>+ semantic via a separate vector store, GPU-embedded, hybrid planner</td></tr>
+        <tr><td>SDKs</td><td>Python on PyPI; 30+ frameworks inherited via OpenInference, 2 verified</td><td>Python + TypeScript at 1.0; 4+ frameworks verified end to end</td></tr>
+        <tr><td>Standard</td><td>gap analysis + <code>clew.causal.*</code> extension <strong>submitted</strong> to the semconv SIG (Nov)</td><td>Reference prototype, formal review passed or in progress, + <strong>2 outside adopters</strong></td></tr>
+        <tr><td>Tenancy</td><td>keys, quotas, real isolation tests</td><td>+ OIDC, RBAC, audit log, pen-tested</td></tr>
+        <tr><td>SLO</td><td>thresholds + K-of-N gating</td><td>Error budgets + multi-window burn-rate alerting</td></tr>
+        <tr><td>Reliability</td><td>deploy + dashboards + alerts</td><td>Chaos suite, DR drill with measured RTO/RPO, PRR doc</td></tr>
+        <tr><td>Evaluation</td><td>internal numbers</td><td>Full benchmark + baseline comparison + cost per million spans</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= REPORT ================= -->
+<section id="report">
+  <div class="sec-head"><span class="sec-num">09</span><h2>Report outline</h2></div>
+  <p class="lede">Target 90–120 pages. Chapters 1–6 get drafted in the January bridge, not in May. The <strong>295A checkpoint report</strong> is chapters 1–6 plus a partial chapter 11.</p>
+
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:5%">#</th><th style="width:28%">Chapter</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><span class="num">1</span></td><td>Introduction</td><td>Problem, motivation, the thesis paragraph, contributions as C1–C5, roadmap</td></tr>
+        <tr><td><span class="num">2</span></td><td>Background &amp; Related Work</td><td>Dapper → OpenTelemetry; Tempo and Jaeger; Langfuse/ClickHouse; the OTel GenAI semconv and its span-tree model; OpenInference and OpenLLMetry; recent arXiv work on delegated-execution observability, AgentTrace and llmmas-otel; causal ordering (Lamport, vector clocks, interval tree clocks); Shapley attribution; critical-path analysis; Flink's watermark model. <strong>None of the prior work attacks streaming reconstruction at ingest rate — say so explicitly.</strong></td></tr>
+        <tr><td><span class="num">3</span></td><td>Requirements &amp; Design Goals</td><td>Functional, non-functional, and an explicit <strong>non-goals</strong> section. Non-goals are what make this read as engineering rather than ambition</td></tr>
+        <tr><td><span class="num">4</span></td><td>System Architecture</td><td>The before/after, data plane, control plane, deployment topology, ADR index</td></tr>
+        <tr><td><span class="num">5</span></td><td>Agent Trace Semantics</td><td>The semantic convention. Your standards contribution. Include the conformance kit</td></tr>
+        <tr><td><span class="num">6</span></td><td>Causal Reconstruction</td><td>Model, bounded encoding, streaming algorithm, correctness argument, complexity, and the <strong>Go/Python differential-testing</strong> setup where the 273 code is the oracle</td></tr>
+        <tr><td><span class="num">7</span></td><td>Attribution &amp; Root-Cause</td><td>Why summed-duration blame is biased → critical path → counterfactual. Evaluated against injected ground truth</td></tr>
+        <tr><td><span class="num">8</span></td><td>Query &amp; Retrieval</td><td>Planner, hybrid search, indexing, caching</td></tr>
+        <tr><td><span class="num">9</span></td><td>Multi-Tenancy, Security &amp; Governance</td><td>Threat model, isolation, redaction, retention, audit</td></tr>
+        <tr><td><span class="num">10</span></td><td>Platform Engineering &amp; Operations</td><td>IaC, CI/CD, SRE practice, self-observability, cost engineering</td></tr>
+        <tr><td><span class="num">11</span></td><td>Evaluation</td><td>Ten subsections, below. <strong>This chapter decides your grade</strong></td></tr>
+        <tr><td><span class="num">12</span></td><td>Discussion &amp; Lessons Learned</td><td>The defect list from §1 goes here. Also: what the rotation model cost and bought you — an honest, unusual, quotable section</td></tr>
+        <tr><td><span class="num">13</span></td><td>Conclusion &amp; Future Work</td><td></td></tr>
+        <tr><td><span class="num">A–E</span></td><td>Appendices</td><td>A: semconv spec · B: API reference · C: deployment runbook · D: <strong>benchmark reproduction guide</strong> · E: team contribution matrix</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <h4>Appendix E is harder under rotation</h4>
+    <p>You cannot reconstruct a per-person contribution matrix in May from a team that rotated four times. Keep a running <code>CONTRIBUTIONS.md</code> and update it at the end of every block while it's fresh. Most 295 programs require a per-person contribution statement, and a rotating team that didn't track it will not be able to write one.</p>
+  </div>
+
+  <h4>Chapter 11 subsections — write these headers in M2, fill them in as you go</h4>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:8%">§</th><th style="width:46%">Subsection</th><th>§</th><th>Subsection</th></tr></thead>
+      <tbody>
+        <tr><td><span class="num">11.1</span></td><td>Methodology and the workload generator <span class="pill acc">defend the synthetic data here</span></td><td><span class="num">11.6</span></td><td>Comparison with baselines</td></tr>
+        <tr><td><span class="num">11.2</span></td><td>Ingest throughput and <strong>the reconstruction tax</strong></td><td><span class="num">11.7</span></td><td>SDK overhead</td></tr>
+        <tr><td><span class="num">11.3</span></td><td>Reconstruction accuracy and resource use</td><td><span class="num">11.8</span></td><td>Cost per million spans</td></tr>
+        <tr><td><span class="num">11.4</span></td><td>Attribution accuracy vs. injected ground truth</td><td><span class="num">11.9</span></td><td>Failure and recovery experiments</td></tr>
+        <tr><td><span class="num">11.5</span></td><td>Query latency at 10⁹ spans</td><td><span class="num">11.10</span></td><td>Threats to validity</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= RHYTHM ================= -->
+<section id="rhythm">
+  <div class="sec-head"><span class="sec-num">10</span><h2>Operating rhythm</h2></div>
+
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:24%">Cadence</th><th>What</th></tr></thead>
+      <tbody>
+        <tr><td>Monday, 30 min</td><td>Sync. Blockers only. Not status.</td></tr>
+        <tr><td>Thursday, 60 min</td><td><strong>Demo or explain.</strong> Every subsystem shows something running, or says why not.</td></tr>
+        <tr><td>Every PR</td><td>CI must pass: tests, conformance kit, isolation fuzz, mini load test.</td></tr>
+        <tr><td>Monthly</td><td>Gate review with <strong>written evidence</strong>, then the advisor meeting with a one-pager.</td></tr>
+        <tr><td>End of each 2-month block</td><td><strong>Handoff week.</strong> Outgoing pairs with incoming on a real ticket, and <code>docs/subsystems/&lt;S&gt;.md</code> is updated. The block isn't done until the doc is written.</td></tr>
+        <tr><td>End of each block</td><td>Update <code>CONTRIBUTIONS.md</code> while it's fresh.</td></tr>
+        <tr><td>Always</td><td>ADRs in <code>docs/adr/</code>. Cheap to write, gold in the report.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Day-one setup</h3>
+  <ul class="tight">
+    <li><strong>One monorepo, new.</strong> Top level: <code>contracts/</code>, <code>sdk-python/</code>, <code>sdk-ts/</code>, <code>receiver/</code>, <code>processor/</code>, <code>engine/</code>, <code>query/</code>, <code>console/</code>, <code>controlplane/</code>, <code>infra/</code>, <code>bench/</code>, <code>docs/</code>.</li>
+    <li><strong>The old repo stays where it is</strong> and stays deployed at its GCP IP through 295A. It's your comparison baseline, your differential-test oracle, and your demo fallback. Don't delete it, don't merge it in, and <em>fix nothing in it</em> — every hour spent there is an hour not spent on the new system.</li>
+    <li><strong>Lock an advisor in week one.</strong> Bring the thesis paragraph, the 295A gate, and the descope ladder. Showing a pre-agreed cut order is what makes the ambition read as planning rather than optimism.</li>
+  </ul>
+
+  <h3>Four checkpoints that tell you the plan is working</h3>
+  <div class="scroller">
+    <table class="t-tight">
+      <thead><tr><th style="width:22%">By when</th><th>What must be true — and what it means if it isn't</th></tr></thead>
+      <tbody>
+        <tr><td><strong>End of week 3</strong></td><td>The walking skeleton is deployed and CI-triggered. If it slips past week 4, the from-scratch bet is not working and you should seriously consider seeding the new repo from the 273 code instead.</td></tr>
+        <tr><td><strong>Within Month 1</strong></td><td>A Go OTLP receiver writes to Redpanda at &gt;10k spans/s on one node, and a <strong>GKE Standard</strong> deploy with a Local SSD node pool runs from CI. If either takes more than two weeks, re-plan. <strong>Also: the GCP credit balance is confirmed in writing.</strong></td></tr>
+        <tr><td><strong>Sep 30</strong></td><td>Contracts 1, 3, 4, 7 and 9 are frozen. If they slip, the rotation model breaks — contracts are the only thing holding it together — and the timeline compresses into a November crunch.</td></tr>
+        <tr><td><strong>Oct 15</strong></td><td>GKE is stable enough to deploy to daily. If not, take the managed-instance-group fallback and document it as an ADR.</td></tr>
+        <tr><td><strong>Nov 30</strong></td><td>The <code>clew.causal.*</code> extension is filed with the OTel GenAI semconv SIG. That process runs 5–6 months: file in November and it lands inside the degree, file in January and it lands after you graduate.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-b">
+      <h4>The name</h4>
+      <p><strong>Clew</strong> — a ball of thread, and the word "clue" comes from it. Ariadne's thread, the one that leads you back out of the labyrinth. Check <span class="mono">pypi.org/project/clew</span> and <span class="mono">npmjs.com/package/clew</span> before you commit. Backups: Weft, Skein.</p>
+    </div>
+    <div class="foot-b">
+      <h4>Baseline of record</h4>
+      <p><span class="mono">1,125 spans/s · p95 recon 20,748 ms · p95 /traces 190 ms</span><br>Measured 2026-05-09 on an Apple M2. Every target here is a multiple of these — and every assumption was source-checked in §01.</p>
+    </div>
+    <div class="foot-b">
+      <h4>Status</h4>
+      <p>Plan of record for CMPE 295A → 295B.<br>Saransh · Vandan · Neerja · Kavan<br><span class="mono">San José State University · 2026–2027</span></p>
+    </div>
+  </div>
+</footer>
+
+</body></html>
