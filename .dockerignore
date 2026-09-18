@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/.venv
+console/dist
+infra/terraform/.terraform
+*.docx
+*.pdf
+*.html
+!console/index.html

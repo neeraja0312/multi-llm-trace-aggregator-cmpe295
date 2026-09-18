@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "clew-sdk"
+version = "0.0.1"
+description = "Clew SDK: OpenTelemetry tracing for multi-agent LLM apps, with causal links (fan-in, retries, handoffs)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+dependencies = [
+  "opentelemetry-api>=1.30",
+  "opentelemetry-sdk>=1.30",
+  "opentelemetry-exporter-otlp-proto-grpc>=1.30",
+  "opentelemetry-exporter-otlp-proto-http>=1.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+clew-conformance = "clew.conformance:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["clew"]
+
+# The registry file ships inside the wheel so the conformance kit works after pip install.
+[tool.hatch.build.targets.wheel.force-include]
+"../contracts/semconv/attributes.json" = "clew/_attributes.json"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
