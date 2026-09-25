@@ -1,0 +1,183 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "telemetry.sdk.language",
+            "value": {
+              "stringValue": "python"
+            }
+          },
+          {
+            "key": "telemetry.sdk.name",
+            "value": {
+              "stringValue": "opentelemetry"
+            }
+          },
+          {
+            "key": "telemetry.sdk.version",
+            "value": {
+              "stringValue": "1.45.1"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "4101724b-23d7-4297-be64-dc9ff7af7d09"
+            }
+          },
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "golden"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "clew"
+          },
+          "spans": [
+            {
+              "traceId": "34bb831eb55c75adf9d735687659778c",
+              "spanId": "44166b2c946779b8",
+              "parentSpanId": "e755be701c7e6202",
+              "name": "book",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268488736000",
+              "endTimeUnixNano": "1792015268488762000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "31f6a97b207cc244"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "31f6a97b207cc244:2"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "booker"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                }
+              ],
+              "status": {
+                "message": "HTTP 503",
+                "code": 2
+              },
+              "flags": 256
+            },
+            {
+              "traceId": "34bb831eb55c75adf9d735687659778c",
+              "spanId": "0ecf81f6447f3bdf",
+              "parentSpanId": "e755be701c7e6202",
+              "name": "book",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268488903000",
+              "endTimeUnixNano": "1792015268488917000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "31f6a97b207cc244"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "31f6a97b207cc244:3"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "booker"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "clew.causal.attempt",
+                  "value": {
+                    "intValue": "1"
+                  }
+                }
+              ],
+              "links": [
+                {
+                  "traceId": "34bb831eb55c75adf9d735687659778c",
+                  "spanId": "44166b2c946779b8",
+                  "attributes": [
+                    {
+                      "key": "clew.causal.edge_type",
+                      "value": {
+                        "stringValue": "retry"
+                      }
+                    }
+                  ],
+                  "flags": 256
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "34bb831eb55c75adf9d735687659778c",
+              "spanId": "e755be701c7e6202",
+              "name": "invoke_agent booker",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268488619000",
+              "endTimeUnixNano": "1792015268488934000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "booker"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "31f6a97b207cc244"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "31f6a97b207cc244:1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "title": "clew.causal semantic conventions v0.1",
+  "description": "Contract 1 attribute registry. Each section maps attribute key -> rule. Not JSON Schema: the conformance kit reads it directly. Single source of truth for clew.* keys.",
+  "version": "0.1.0",
+  "span": {
+    "clew.agent.instance_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clew.causal.clock": {
+      "type": "string",
+      "pattern": "^([^,:]+:[0-9]+)(,[^,:]+:[0-9]+)*$"
+    },
+    "clew.causal.attempt": {
+      "type": "int",
+      "minimum": 0
+    },
+    "clew.causal.loop.id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clew.causal.loop.iteration": {
+      "type": "int",
+      "minimum": 0
+    }
+  },
+  "link": {
+    "clew.causal.edge_type": {
+      "type": "string",
+      "enum": [
+        "invoke",
+        "handoff",
+        "data_dep",
+        "retry",
+        "fan_in"
+      ]
+    }
+  },
+  "events": {
+    "clew.decision": {
+      "required": [
+        "clew.decision.type",
+        "clew.decision.selected"
+      ],
+      "attributes": {
+        "clew.decision.type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clew.decision.selected": {
+          "type": "string"
+        },
+        "clew.decision.candidates": {
+          "type": "string[]"
+        },
+        "clew.decision.confidence": {
+          "type": "double",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "clew.decision.rationale": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "rules": [
+    {
+      "id": "instance-on-agent-spans",
+      "when": {
+        "span_attribute": "gen_ai.operation.name",
+        "equals": "invoke_agent"
+      },
+      "require_span_attribute": "clew.agent.instance_id"
+    },
+    {
+      "id": "attempt-with-retry-link",
+      "when": {
+        "link_attribute": "clew.causal.edge_type",
+        "equals": "retry"
+      },
+      "require_span_attribute": "clew.causal.attempt"
+    },
+    {
+      "id": "loop-id-with-iteration",
+      "when": {
+        "span_attribute_present": "clew.causal.loop.iteration"
+      },
+      "require_span_attribute": "clew.causal.loop.id"
+    }
+  ]
+}

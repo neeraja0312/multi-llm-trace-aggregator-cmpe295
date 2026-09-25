@@ -1,0 +1,736 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "telemetry.sdk.language",
+            "value": {
+              "stringValue": "python"
+            }
+          },
+          {
+            "key": "telemetry.sdk.name",
+            "value": {
+              "stringValue": "opentelemetry"
+            }
+          },
+          {
+            "key": "telemetry.sdk.version",
+            "value": {
+              "stringValue": "1.45.1"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "4101724b-23d7-4297-be64-dc9ff7af7d09"
+            }
+          },
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "golden"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "clew"
+          },
+          "spans": [
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "df2f0293c15362ec",
+              "parentSpanId": "5794b0e8a50ef841",
+              "name": "draft",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268493457000",
+              "endTimeUnixNano": "1792015268493471000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "5f842bbd65c7136d"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,5f842bbd65c7136d:2"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "writer"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.id",
+                  "value": {
+                    "stringValue": "essay"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.iteration",
+                  "value": {
+                    "intValue": "0"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "5794b0e8a50ef841",
+              "parentSpanId": "dac9336e48e2a278",
+              "name": "invoke_agent writer",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268493347000",
+              "endTimeUnixNano": "1792015268493488000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "writer"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "5f842bbd65c7136d"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,5f842bbd65c7136d:1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "8f2c358834b7f72d",
+              "parentSpanId": "d696e78327f040ad",
+              "name": "review",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268493715000",
+              "endTimeUnixNano": "1792015268493766000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "48b73e12142140e1"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,48b73e12142140e1:2,5f842bbd65c7136d:2"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "critic"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.id",
+                  "value": {
+                    "stringValue": "essay"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.iteration",
+                  "value": {
+                    "intValue": "0"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1792015268493756000",
+                  "name": "clew.decision",
+                  "attributes": [
+                    {
+                      "key": "clew.decision.type",
+                      "value": {
+                        "stringValue": "stop"
+                      }
+                    },
+                    {
+                      "key": "clew.decision.selected",
+                      "value": {
+                        "stringValue": "revise"
+                      }
+                    },
+                    {
+                      "key": "clew.decision.candidates",
+                      "value": {
+                        "arrayValue": {
+                          "values": [
+                            {
+                              "stringValue": "stop"
+                            },
+                            {
+                              "stringValue": "revise"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "d696e78327f040ad",
+              "parentSpanId": "dac9336e48e2a278",
+              "name": "invoke_agent critic",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268493610000",
+              "endTimeUnixNano": "1792015268493783000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "critic"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "48b73e12142140e1"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,48b73e12142140e1:1,5f842bbd65c7136d:2"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "81ace5236337feb6",
+              "parentSpanId": "6a93d54eebe6f8dc",
+              "name": "draft",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268494024000",
+              "endTimeUnixNano": "1792015268494036000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "35815423580538d9"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,35815423580538d9:2,48b73e12142140e1:2,5f842bbd65c7136d:2"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "writer"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.id",
+                  "value": {
+                    "stringValue": "essay"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.iteration",
+                  "value": {
+                    "intValue": "1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "6a93d54eebe6f8dc",
+              "parentSpanId": "dac9336e48e2a278",
+              "name": "invoke_agent writer",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268493921000",
+              "endTimeUnixNano": "1792015268494050000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "writer"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "35815423580538d9"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,35815423580538d9:1,48b73e12142140e1:2,5f842bbd65c7136d:2"
+                  }
+                }
+              ],
+              "links": [
+                {
+                  "traceId": "d981db9604b4e35dad59b2c44234c721",
+                  "spanId": "8f2c358834b7f72d",
+                  "attributes": [
+                    {
+                      "key": "clew.causal.edge_type",
+                      "value": {
+                        "stringValue": "data_dep"
+                      }
+                    }
+                  ],
+                  "flags": 256
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "199c48a47a7b4a6d",
+              "parentSpanId": "494dd37b2b67d676",
+              "name": "review",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268494271000",
+              "endTimeUnixNano": "1792015268494307000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "72cc73f1d03adbc7"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,35815423580538d9:2,48b73e12142140e1:2,5f842bbd65c7136d:2,72cc73f1d03adbc7:2"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "critic"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.id",
+                  "value": {
+                    "stringValue": "essay"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.iteration",
+                  "value": {
+                    "intValue": "1"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1792015268494300000",
+                  "name": "clew.decision",
+                  "attributes": [
+                    {
+                      "key": "clew.decision.type",
+                      "value": {
+                        "stringValue": "stop"
+                      }
+                    },
+                    {
+                      "key": "clew.decision.selected",
+                      "value": {
+                        "stringValue": "revise"
+                      }
+                    },
+                    {
+                      "key": "clew.decision.candidates",
+                      "value": {
+                        "arrayValue": {
+                          "values": [
+                            {
+                              "stringValue": "stop"
+                            },
+                            {
+                              "stringValue": "revise"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "494dd37b2b67d676",
+              "parentSpanId": "dac9336e48e2a278",
+              "name": "invoke_agent critic",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268494170000",
+              "endTimeUnixNano": "1792015268494323000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "critic"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "72cc73f1d03adbc7"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,35815423580538d9:2,48b73e12142140e1:2,5f842bbd65c7136d:2,72cc73f1d03adbc7:1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "da799f241aa27c7e",
+              "parentSpanId": "1b40c4f3c4da5899",
+              "name": "draft",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268494666000",
+              "endTimeUnixNano": "1792015268494683000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "3ec0228dd61f985f"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,35815423580538d9:2,3ec0228dd61f985f:2,48b73e12142140e1:2,5f842bbd65c7136d:2,72cc73f1d03adbc7:2"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "writer"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.id",
+                  "value": {
+                    "stringValue": "essay"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.iteration",
+                  "value": {
+                    "intValue": "2"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "1b40c4f3c4da5899",
+              "parentSpanId": "dac9336e48e2a278",
+              "name": "invoke_agent writer",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268494457000",
+              "endTimeUnixNano": "1792015268494700000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "writer"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "3ec0228dd61f985f"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,35815423580538d9:2,3ec0228dd61f985f:1,48b73e12142140e1:2,5f842bbd65c7136d:2,72cc73f1d03adbc7:2"
+                  }
+                }
+              ],
+              "links": [
+                {
+                  "traceId": "d981db9604b4e35dad59b2c44234c721",
+                  "spanId": "199c48a47a7b4a6d",
+                  "attributes": [
+                    {
+                      "key": "clew.causal.edge_type",
+                      "value": {
+                        "stringValue": "data_dep"
+                      }
+                    }
+                  ],
+                  "flags": 256
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "8156e6f2a81b17b9",
+              "parentSpanId": "de5da931a16ce8aa",
+              "name": "review",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268494965000",
+              "endTimeUnixNano": "1792015268495002000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "b833a34253bcfe46"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,35815423580538d9:2,3ec0228dd61f985f:2,48b73e12142140e1:2,5f842bbd65c7136d:2,72cc73f1d03adbc7:2,b833a34253bcfe46:2"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "critic"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.id",
+                  "value": {
+                    "stringValue": "essay"
+                  }
+                },
+                {
+                  "key": "clew.causal.loop.iteration",
+                  "value": {
+                    "intValue": "2"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1792015268494995000",
+                  "name": "clew.decision",
+                  "attributes": [
+                    {
+                      "key": "clew.decision.type",
+                      "value": {
+                        "stringValue": "stop"
+                      }
+                    },
+                    {
+                      "key": "clew.decision.selected",
+                      "value": {
+                        "stringValue": "stop"
+                      }
+                    },
+                    {
+                      "key": "clew.decision.candidates",
+                      "value": {
+                        "arrayValue": {
+                          "values": [
+                            {
+                              "stringValue": "stop"
+                            },
+                            {
+                              "stringValue": "revise"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "de5da931a16ce8aa",
+              "parentSpanId": "dac9336e48e2a278",
+              "name": "invoke_agent critic",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268494850000",
+              "endTimeUnixNano": "1792015268495018000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "critic"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "b833a34253bcfe46"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1,35815423580538d9:2,3ec0228dd61f985f:2,48b73e12142140e1:2,5f842bbd65c7136d:2,72cc73f1d03adbc7:2,b833a34253bcfe46:1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "d981db9604b4e35dad59b2c44234c721",
+              "spanId": "dac9336e48e2a278",
+              "name": "invoke_agent orchestrator",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268493217000",
+              "endTimeUnixNano": "1792015268495037000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "orchestrator"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "0259dc7c28e5515c:1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
