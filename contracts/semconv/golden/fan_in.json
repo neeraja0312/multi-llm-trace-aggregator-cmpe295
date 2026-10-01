@@ -1,0 +1,298 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "telemetry.sdk.language",
+            "value": {
+              "stringValue": "python"
+            }
+          },
+          {
+            "key": "telemetry.sdk.name",
+            "value": {
+              "stringValue": "opentelemetry"
+            }
+          },
+          {
+            "key": "telemetry.sdk.version",
+            "value": {
+              "stringValue": "1.45.1"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "4101724b-23d7-4297-be64-dc9ff7af7d09"
+            }
+          },
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "golden"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "clew"
+          },
+          "spans": [
+            {
+              "traceId": "069e3ff35cccf30e9d420a2bf70e6f4d",
+              "spanId": "918a04ebfb6795ee",
+              "parentSpanId": "269363131544653a",
+              "name": "search flights",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268485962000",
+              "endTimeUnixNano": "1792015268485981000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "5ebf2e51d237848f"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "5ebf2e51d237848f:2,fd42dde9da843319:1"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "researcher"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "069e3ff35cccf30e9d420a2bf70e6f4d",
+              "spanId": "269363131544653a",
+              "parentSpanId": "70de4ebaad7bd4fd",
+              "name": "invoke_agent researcher",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268485824000",
+              "endTimeUnixNano": "1792015268486020000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "researcher"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "5ebf2e51d237848f"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "5ebf2e51d237848f:1,fd42dde9da843319:1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "069e3ff35cccf30e9d420a2bf70e6f4d",
+              "spanId": "5da1e0d9e4dec0bf",
+              "parentSpanId": "5353f6180a224f2a",
+              "name": "search hotels",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268486289000",
+              "endTimeUnixNano": "1792015268486302000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "de191f3bf3f80645"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "5ebf2e51d237848f:2,de191f3bf3f80645:2,fd42dde9da843319:1"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "researcher"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "069e3ff35cccf30e9d420a2bf70e6f4d",
+              "spanId": "5353f6180a224f2a",
+              "parentSpanId": "70de4ebaad7bd4fd",
+              "name": "invoke_agent researcher",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268486173000",
+              "endTimeUnixNano": "1792015268486319000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "researcher"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "de191f3bf3f80645"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "5ebf2e51d237848f:2,de191f3bf3f80645:1,fd42dde9da843319:1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "069e3ff35cccf30e9d420a2bf70e6f4d",
+              "spanId": "0e3e896497ffa14f",
+              "parentSpanId": "70de4ebaad7bd4fd",
+              "name": "summarize",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268486490000",
+              "endTimeUnixNano": "1792015268486504000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "fd42dde9da843319"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "5ebf2e51d237848f:2,de191f3bf3f80645:2,fd42dde9da843319:2"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "planner"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                }
+              ],
+              "links": [
+                {
+                  "traceId": "069e3ff35cccf30e9d420a2bf70e6f4d",
+                  "spanId": "918a04ebfb6795ee",
+                  "attributes": [
+                    {
+                      "key": "clew.causal.edge_type",
+                      "value": {
+                        "stringValue": "fan_in"
+                      }
+                    }
+                  ],
+                  "flags": 256
+                },
+                {
+                  "traceId": "069e3ff35cccf30e9d420a2bf70e6f4d",
+                  "spanId": "5da1e0d9e4dec0bf",
+                  "attributes": [
+                    {
+                      "key": "clew.causal.edge_type",
+                      "value": {
+                        "stringValue": "fan_in"
+                      }
+                    }
+                  ],
+                  "flags": 256
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "069e3ff35cccf30e9d420a2bf70e6f4d",
+              "spanId": "70de4ebaad7bd4fd",
+              "name": "invoke_agent planner",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268485602000",
+              "endTimeUnixNano": "1792015268486522000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "planner"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "fd42dde9da843319"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "fd42dde9da843319:1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "telemetry.sdk.language",
+            "value": {
+              "stringValue": "python"
+            }
+          },
+          {
+            "key": "telemetry.sdk.name",
+            "value": {
+              "stringValue": "opentelemetry"
+            }
+          },
+          {
+            "key": "telemetry.sdk.version",
+            "value": {
+              "stringValue": "1.45.1"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "4101724b-23d7-4297-be64-dc9ff7af7d09"
+            }
+          },
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "golden"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "clew"
+          },
+          "spans": [
+            {
+              "traceId": "7bf854a177e95f25d33d7cfb83282772",
+              "spanId": "e98b4262fd837142",
+              "parentSpanId": "d5813e288f67209b",
+              "name": "classify",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268490579000",
+              "endTimeUnixNano": "1792015268490643000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "cef9585a8d98ad63"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "34c18a7826ae9e60:1,cef9585a8d98ad63:2"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "triage"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1792015268490631000",
+                  "name": "clew.decision",
+                  "attributes": [
+                    {
+                      "key": "clew.decision.type",
+                      "value": {
+                        "stringValue": "handoff"
+                      }
+                    },
+                    {
+                      "key": "clew.decision.selected",
+                      "value": {
+                        "stringValue": "billing"
+                      }
+                    },
+                    {
+                      "key": "clew.decision.candidates",
+                      "value": {
+                        "arrayValue": {
+                          "values": [
+                            {
+                              "stringValue": "billing"
+                            },
+                            {
+                              "stringValue": "tech"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "key": "clew.decision.confidence",
+                      "value": {
+                        "doubleValue": 0.92
+                      }
+                    }
+                  ]
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "7bf854a177e95f25d33d7cfb83282772",
+              "spanId": "d5813e288f67209b",
+              "parentSpanId": "210bf27fc9511f4b",
+              "name": "invoke_agent triage",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268490471000",
+              "endTimeUnixNano": "1792015268490662000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "triage"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "cef9585a8d98ad63"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "34c18a7826ae9e60:1,cef9585a8d98ad63:1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "7bf854a177e95f25d33d7cfb83282772",
+              "spanId": "e850b3bef08b9686",
+              "parentSpanId": "ac39f8251e51bcb1",
+              "name": "refund",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268490910000",
+              "endTimeUnixNano": "1792015268490923000",
+              "attributes": [
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "8a31af1bcffd9941"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "34c18a7826ae9e60:1,8a31af1bcffd9941:2,cef9585a8d98ad63:2"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "billing"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "7bf854a177e95f25d33d7cfb83282772",
+              "spanId": "ac39f8251e51bcb1",
+              "parentSpanId": "210bf27fc9511f4b",
+              "name": "invoke_agent billing",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268490807000",
+              "endTimeUnixNano": "1792015268490941000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "billing"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "8a31af1bcffd9941"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "34c18a7826ae9e60:1,8a31af1bcffd9941:1,cef9585a8d98ad63:2"
+                  }
+                }
+              ],
+              "links": [
+                {
+                  "traceId": "7bf854a177e95f25d33d7cfb83282772",
+                  "spanId": "e98b4262fd837142",
+                  "attributes": [
+                    {
+                      "key": "clew.causal.edge_type",
+                      "value": {
+                        "stringValue": "handoff"
+                      }
+                    }
+                  ],
+                  "flags": 256
+                }
+              ],
+              "status": {},
+              "flags": 256
+            },
+            {
+              "traceId": "7bf854a177e95f25d33d7cfb83282772",
+              "spanId": "210bf27fc9511f4b",
+              "name": "invoke_agent runner",
+              "kind": 1,
+              "startTimeUnixNano": "1792015268490339000",
+              "endTimeUnixNano": "1792015268490959000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "runner"
+                  }
+                },
+                {
+                  "key": "clew.agent.instance_id",
+                  "value": {
+                    "stringValue": "34c18a7826ae9e60"
+                  }
+                },
+                {
+                  "key": "clew.causal.clock",
+                  "value": {
+                    "stringValue": "34c18a7826ae9e60:1"
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 256
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
