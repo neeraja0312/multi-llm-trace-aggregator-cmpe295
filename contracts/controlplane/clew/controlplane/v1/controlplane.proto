@@ -1,0 +1,47 @@
+// Contract 7: control-plane API, hot-path half.
+// Owner at freeze: Kavan (S4 Platform). Changes need two approvals.
+//
+// Receivers and the query service call VerifyKey on every request they
+// haven't cached. The admin half (tenants, keys, quotas) is REST:
+// contracts/controlplane/openapi.yaml.
+//
+// Caching and failure rules are part of this contract, see README.md.
+
+syntax = "proto3";
+
+package clew.controlplane.v1;
+
+option go_package = "github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/contracts/gen/go/controlplanev1";
+
+service KeyService {
+  // Look up an API key. Unknown keys are not an error: valid=false.
+  rpc VerifyKey(VerifyKeyRequest) returns (VerifyKeyResponse);
+}
+
+message VerifyKeyRequest {
+  // The raw key from the request header. The service hashes it; it never stores it.
+  string api_key = 1;
+}
+
+message VerifyKeyResponse {
+  bool valid = 1;
+  string tenant_id = 2;
+  string key_id = 3;          // for audit logs; never the key itself
+  repeated Scope scopes = 4;
+  Quota quota = 5;
+  // How long the caller may cache this answer. The service decides, not the caller.
+  uint32 cache_ttl_seconds = 6;
+}
+
+enum Scope {
+  SCOPE_UNSPECIFIED = 0;
+  SCOPE_INGEST = 1; // may send spans
+  SCOPE_QUERY = 2;  // may read traces
+  SCOPE_ADMIN = 3;  // may manage the tenant
+}
+
+message Quota {
+  double spans_per_second = 1; // 0 = no limit
+  uint32 burst_spans = 2;
+  uint32 retention_days = 3;
+}
