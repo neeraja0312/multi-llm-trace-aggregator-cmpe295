@@ -48,7 +48,10 @@ jobs:
         with: { setup_only: true }
       - uses: actions/setup-go@v5
         with: { go-version-file: go.mod }
-      - run: go install google.golang.org/protobuf/cmd/protoc-gen-go@latest google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+      # one go install per tool: they live in different modules
+      - run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
       - name: lint protos
         run: |
           (cd contracts/envelope && buf lint)
@@ -60,9 +63,17 @@ jobs:
           git diff --exit-code contracts/gen || (echo "run 'make proto' and commit the result" && exit 1)
       - name: breaking changes vs main
         if: github.event_name == 'pull_request'
+        # compare against the local clone (the repo is private), and skip
+        # a contract that isn't on main yet: nothing to break
         run: |
-          (cd contracts/envelope && buf breaking --against "${{ github.server_url }}/${{ github.repository }}.git#branch=main,subdir=contracts/envelope")
-          (cd contracts/controlplane && buf breaking --against "${{ github.server_url }}/${{ github.repository }}.git#branch=main,subdir=contracts/controlplane")
+          git fetch --depth=1 origin main:main
+          for d in contracts/envelope contracts/controlplane; do
+            if git cat-file -e main:$d 2>/dev/null; then
+              (cd $d && buf breaking --against "$GITHUB_WORKSPACE/.git#branch=main,subdir=$d")
+            else
+              echo "skip $d: not on main yet"
+            fi
+          done
 
   python:
     runs-on: ubuntu-latest
