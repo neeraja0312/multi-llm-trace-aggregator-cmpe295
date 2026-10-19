@@ -13,6 +13,10 @@ type Authenticator interface {
 	Tenant(apiKey string) (tenant string, ok bool)
 }
 
+type QuotaAuthenticator interface {
+	TenantQuota(apiKey string) (tenant string, spansPerSec float64, burst int, ok bool)
+}
+
 // StaticAuth holds sha256(key) -> tenant. Keys are never kept in plain text.
 type StaticAuth struct {
 	keys map[[32]byte]string

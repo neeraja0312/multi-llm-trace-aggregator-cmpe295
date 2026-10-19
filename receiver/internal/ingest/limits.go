@@ -34,7 +34,15 @@ func NewTenantLimiter(defaultRate float64, defaultBurst int, overrides map[strin
 // Allow takes n spans from the tenant's bucket. If it can't, it returns
 // how long the client should wait before retrying.
 func (t *TenantLimiter) Allow(tenant string, n int) (ok bool, retryAfter time.Duration) {
-	l := t.limiter(tenant)
+	r := t.defaultRate
+	if override, ok := t.overrides[tenant]; ok {
+		r = override
+	}
+	return t.AllowQuota(tenant, n, r, t.defaultBurst)
+}
+
+func (t *TenantLimiter) AllowQuota(tenant string, n int, r float64, burst int) (bool, time.Duration) {
+	l := t.limiter(tenant, r, burst)
 	if l == nil {
 		return true, 0
 	}
@@ -50,24 +58,26 @@ func (t *TenantLimiter) Allow(tenant string, n int) (ok bool, retryAfter time.Du
 	return true, 0
 }
 
-func (t *TenantLimiter) limiter(tenant string) *rate.Limiter {
-	r := t.defaultRate
-	if o, ok := t.overrides[tenant]; ok {
-		r = o
-	}
+func (t *TenantLimiter) limiter(tenant string, r float64, burst int) *rate.Limiter {
 	if r <= 0 {
 		return nil
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	if burst <= 0 {
+		burst = max(1, int(2*r))
+	}
 	l := t.limiters[tenant]
 	if l == nil {
-		burst := t.defaultBurst
-		if burst <= 0 {
-			burst = int(2 * r) // two seconds of traffic
-		}
 		l = rate.NewLimiter(rate.Limit(r), burst)
 		t.limiters[tenant] = l
+	} else {
+		if l.Limit() != rate.Limit(r) {
+			l.SetLimit(rate.Limit(r))
+		}
+		if l.Burst() != burst {
+			l.SetBurst(burst)
+		}
 	}
 	return l
 }
