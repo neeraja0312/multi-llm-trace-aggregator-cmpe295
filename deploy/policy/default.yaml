@@ -1,0 +1,18 @@
+# The policy the laptop profile and the dev cluster run with (contract 8).
+# Redaction is on, so the demo shows it. Sampling keeps everything, so load
+# tests and the isolation check see every span they send.
+version: 1
+default:
+  redaction:
+    drop_attributes:
+      - http.request.header.authorization
+      - http.request.header.cookie
+      - "*.password"
+      - "*.secret"
+    mask_attributes: [user.email, enduser.email]
+    hash_attributes: [user.id, enduser.id]
+    patterns: [email, credit_card, bearer_token, api_key, ssn]
+  sampling:
+    head_rate: 1.0
+  retention:
+    tier: standard

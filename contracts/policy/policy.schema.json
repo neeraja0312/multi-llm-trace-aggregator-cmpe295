@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clew.dev/contracts/policy/policy.schema.json",
+  "title": "Clew policy document (contract 8, version 1)",
+  "type": "object",
+  "required": ["version"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "default": { "$ref": "#/$defs/policy", "description": "For every tenant not named under tenants." },
+    "tenants": {
+      "type": "object",
+      "description": "Per-tenant policies, keyed by tenant id. A section left out comes from default; a section present replaces default's section whole.",
+      "additionalProperties": { "$ref": "#/$defs/policy" }
+    }
+  },
+  "$defs": {
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "redaction": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "drop_attributes": { "$ref": "#/$defs/keyGlobs", "description": "Remove the attribute." },
+            "mask_attributes": { "$ref": "#/$defs/keyGlobs", "description": "Keep the key; the value becomes [REDACTED]." },
+            "hash_attributes": { "$ref": "#/$defs/keyGlobs", "description": "The value becomes sha256:<16 hex>, salted with the tenant id." },
+            "patterns": {
+              "type": "array",
+              "description": "Built-in value patterns, applied to every remaining string value, span and event names, and status messages.",
+              "items": { "enum": ["email", "credit_card", "bearer_token", "api_key", "ssn"] },
+              "uniqueItems": true
+            },
+            "custom_patterns": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["name", "regex"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "description": "Shown in the replacement: [REDACTED:<name>]." },
+                  "regex": { "type": "string", "minLength": 1, "description": "RE2 syntax. Must not match the empty string." }
+                }
+              }
+            }
+          }
+        },
+        "sampling": {
+          "type": "object",
+          "required": ["head_rate"],
+          "additionalProperties": false,
+          "properties": {
+            "head_rate": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Share of traces kept. Decided from the trace id, so a trace is kept or dropped whole." }
+          }
+        },
+        "retention": {
+          "type": "object",
+          "required": ["tier"],
+          "additionalProperties": false,
+          "properties": {
+            "tier": { "enum": ["short", "standard", "long"], "description": "short = 7 days, standard = 30, long = 90." }
+          }
+        }
+      }
+    },
+    "keyGlobs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "description": "An attribute key. * matches any run of characters." }
+    }
+  }
+}
