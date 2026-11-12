@@ -1,0 +1,61 @@
+# Alerts. Each one is tied to a 295A gate criterion or to losing data.
+# Thresholds match contracts/bench/thresholds.json on purpose: what fails
+# the load gate in CI also pages in the cluster.
+groups:
+  - name: clew
+    rules:
+      - alert: IngestAckSlow
+        expr: histogram_quantile(0.99, sum by (le) (rate(clew_receiver_ack_latency_seconds_bucket[5m]))) > 0.1
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Receiver ack p99 is over 100 ms"
+          runbook: "Gate 02. Check clew_receiver_inflight_bytes and Redpanda health. Add receivers if CPU is the limit."
+
+      - alert: ReconstructionLagHigh
+        expr: histogram_quantile(0.95, sum by (le) (rate(clew_processor_reconstruction_lag_seconds_bucket[5m]))) > 2
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Reconstruction lag p95 is over 2 s"
+          runbook: "Gate 03. The processor is behind. Check consumer lag, ClickHouse insert time, then add processors."
+
+      - alert: ProcessorStalled
+        expr: sum(rate(clew_receiver_spans_accepted_total[5m])) > 0 and sum(rate(clew_processor_spans_read_total[5m])) == 0
+        for: 3m
+        labels: { severity: page }
+        annotations:
+          summary: "Receivers accept spans but the processor reads none"
+          runbook: "Spans are safe in Redpanda (24 h). Check processor logs: usually ClickHouse is down or a migration is missing."
+
+      - alert: ProcessorFallingBehind
+        expr: sum(rate(clew_receiver_spans_accepted_total[10m])) > 1.1 * sum(rate(clew_processor_spans_read_total[10m])) and sum(rate(clew_receiver_spans_accepted_total[10m])) > 100
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "The processor reads over 10% fewer spans than the receivers accept"
+          runbook: "Lag is growing. Add processor replicas (up to the partition count)."
+
+      - alert: IngestRejectingForOverload
+        expr: sum(rate(clew_receiver_spans_rejected_total{reason=~"overloaded|produce_failed"}[5m])) > 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Receivers are turning spans away (backpressure or Redpanda errors)"
+          runbook: "Clients retry, so nothing is lost yet. Check Redpanda, then receiver memory limit CLEW_MAX_INFLIGHT_BYTES."
+
+      - alert: ControlPlaneUnreachable
+        expr: sum(rate(clew_controlplane_client_errors_total[5m])) > 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Receivers or query cannot reach the control plane"
+          runbook: "Known keys keep working for 10 minutes (fail-open). New keys are refused. Restore the control plane before the 10 minutes run out."
+
+      - alert: BadClocks
+        expr: sum(rate(clew_processor_irregular_traces_total[15m])) > 0.05 * sum(rate(clew_processor_traces_sealed_total[15m]))
+        for: 15m
+        labels: { severity: warn }
+        annotations:
+          summary: "Over 5% of traces have clocks that break the fast-path rules"
+          runbook: "Some SDK is sending per-name or broken clocks. Reconstruction is still correct but slow. Find the service.name and upgrade its SDK."
