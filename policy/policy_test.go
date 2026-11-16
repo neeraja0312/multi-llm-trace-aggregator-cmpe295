@@ -156,7 +156,9 @@ func TestHashIsStableAndPerTenant(t *testing.T) {
 	h := func(tenant, v string) string {
 		return attrs(s.For(tenant).RedactAttributes([]*commonpb.KeyValue{kv("user.id", v)}, Counts{}))["user.id"]
 	}
-	if h("acme", "u-1") != h("acme", "u-1") {
+	first := h("acme", "u-1")
+	second := h("acme", "u-1")
+	if first != second {
 		t.Error("same tenant, same value, different hash")
 	}
 	if h("acme", "u-1") == h("acme", "u-2") || h("acme", "u-1") == h("globex", "u-1") {
