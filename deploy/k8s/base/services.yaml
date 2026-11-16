@@ -14,15 +14,19 @@ spec:
           image: clew/receiver
           env:
             - { name: CLEW_BROKERS, value: "redpanda:9092" }
-            - { name: CLEW_AUTH_MODE, value: static }
-            - name: CLEW_TENANT_KEYS
-              valueFrom: { secretKeyRef: { name: tenant-keys, key: keys } }
+            - { name: CLEW_AUTH_MODE, value: controlplane }
+            - { name: CLEW_CONTROLPLANE_ADDR, value: "controlplane:9090" }
+            - { name: CLEW_POLICY_FILE, value: /policy/default.yaml }
+          volumeMounts:
+            - { name: policy, mountPath: /policy }
           ports: [{ containerPort: 4317 }, { containerPort: 4318 }, { containerPort: 8888 }]
           readinessProbe: { httpGet: { path: /readyz, port: 8888 }, periodSeconds: 5 }
           livenessProbe: { httpGet: { path: /healthz, port: 8888 }, periodSeconds: 10 }
           resources:
             requests: { cpu: 250m, memory: 256Mi }
             limits: { memory: 1Gi }
+      volumes:
+        - { name: policy, configMap: { name: clew-policy } }
 ---
 apiVersion: v1
 kind: Service
@@ -53,10 +57,23 @@ spec:
             - { name: CLEW_CLICKHOUSE_ADDR, value: "clickhouse:9000" }
             - name: CLEW_CLICKHOUSE_PASSWORD
               valueFrom: { secretKeyRef: { name: clickhouse, key: password } }
+            - { name: CLEW_RECONSTRUCT, value: "streaming" }
+            - { name: CLEW_STATE_DIR, value: "/var/lib/clew/state" }
+            - { name: CLEW_POLICY_FILE, value: /policy/default.yaml }
+          volumeMounts:
+            - { name: state, mountPath: /var/lib/clew }
+            - { name: policy, mountPath: /policy }
           livenessProbe: { httpGet: { path: /healthz, port: 8889 }, periodSeconds: 10 }
           resources:
             requests: { cpu: 250m, memory: 256Mi }
             limits: { memory: 1Gi }
+      securityContext: { fsGroup: 65532 } # distroless nonroot must be able to write the state dir
+      volumes:
+        # Reconstruction state (Pebble). emptyDir lands on the node's disk; on the
+        # Local SSD pool that is the fast disk (ADR 0004). It is lost when the pod
+        # moves, which costs accuracy for open traces, never data.
+        - { name: state, emptyDir: {} }
+        - { name: policy, configMap: { name: clew-policy } }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -76,6 +93,8 @@ spec:
             - { name: CLEW_CLICKHOUSE_ADDR, value: "clickhouse:9000" }
             - name: CLEW_CLICKHOUSE_PASSWORD
               valueFrom: { secretKeyRef: { name: clickhouse, key: password } }
+            - { name: CLEW_AUTH_MODE, value: controlplane }
+            - { name: CLEW_CONTROLPLANE_ADDR, value: "controlplane:9090" }
           ports: [{ containerPort: 8080 }]
           readinessProbe: { httpGet: { path: /readyz, port: 8080 }, periodSeconds: 5 }
           resources:
@@ -114,26 +133,41 @@ spec:
   selector: { app: console }
   ports: [{ port: 80 }]
 ---
+# The real control plane (contract 7). Two replicas: it is stateless, the
+# state is in Cloud SQL. Secret `controlplane` holds:
+#   postgres-dsn  connection string for the Cloud SQL instance (private IP)
+#   root-key      the bootstrap admin key
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: fake-controlplane }
+metadata: { name: controlplane }
 spec:
-  replicas: 1
-  selector: { matchLabels: { app: fake-controlplane } }
+  replicas: 2
+  selector: { matchLabels: { app: controlplane } }
   template:
-    metadata: { labels: { app: fake-controlplane } }
+    metadata:
+      labels: { app: controlplane }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8090" }
     spec:
       containers:
-        - name: fake-controlplane
-          image: clew/fake-controlplane
+        - name: controlplane
+          image: clew/controlplane
           env:
-            - name: CLEW_FAKE_KEYS
-              valueFrom: { secretKeyRef: { name: tenant-keys, key: keys } }
-          ports: [{ containerPort: 9090 }]
+            - name: CLEW_POSTGRES_DSN
+              valueFrom: { secretKeyRef: { name: controlplane, key: postgres-dsn } }
+            - name: CLEW_ROOT_KEY
+              valueFrom: { secretKeyRef: { name: controlplane, key: root-key } }
+          ports: [{ containerPort: 9090 }, { containerPort: 8090 }]
+          readinessProbe: { httpGet: { path: /readyz, port: 8090 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: 8090 }, periodSeconds: 10 }
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { memory: 256Mi }
 ---
 apiVersion: v1
 kind: Service
 metadata: { name: controlplane }
 spec:
-  selector: { app: fake-controlplane }
-  ports: [{ port: 9090 }]
+  selector: { app: controlplane }
+  ports:
+    - { name: grpc, port: 9090 }
+    - { name: admin, port: 8090 } # cluster-internal only; reach it with kubectl port-forward

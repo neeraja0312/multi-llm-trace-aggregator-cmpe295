@@ -134,3 +134,13 @@ func (c *Client) Tenant(apiKey string) (string, bool) {
 	}
 	return g.Tenant, true
 }
+
+// TenantQuota matches the receiver's ingest.QuotaAuthenticator: the tenant
+// and its span rate limit in one cached lookup.
+func (c *Client) TenantQuota(apiKey string) (tenant string, spansPerSec float64, burst int, ok bool) {
+	g := c.Verify(context.Background(), apiKey)
+	if g == nil || !g.Has(cpv1.Scope_SCOPE_INGEST) {
+		return "", 0, 0, false
+	}
+	return g.Tenant, g.Quota.GetSpansPerSecond(), int(g.Quota.GetBurstSpans()), true
+}

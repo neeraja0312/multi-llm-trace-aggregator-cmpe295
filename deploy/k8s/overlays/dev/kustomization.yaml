@@ -1,7 +1,10 @@
 # Dev cluster. CI pins every image to the commit sha (`kustomize edit set image`).
-# Secrets `clickhouse` (key: password) and `tenant-keys` (key: keys) are created by hand
-# from Secret Manager; they are never in git:
+# Secrets `clickhouse` (key: password) and `controlplane` (keys: postgres-dsn, root-key) are
+# created by hand from Secret Manager; they are never in git:
 #   kubectl -n clew create secret generic clickhouse --from-literal=password="$(gcloud secrets versions access latest --secret=clew-clickhouse-password)"
+#   kubectl -n clew create secret generic controlplane \
+#     --from-literal=postgres-dsn="$(gcloud secrets versions access latest --secret=clew-controlplane-dsn)" \
+#     --from-literal=root-key="$(gcloud secrets versions access latest --secret=clew-controlplane-root-key)"
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -19,6 +22,6 @@ images:
   - name: clew/console
     newName: us-central1-docker.pkg.dev/PROJECT/clew/console
     newTag: main
-  - name: clew/fake-controlplane
-    newName: us-central1-docker.pkg.dev/PROJECT/clew/fake-controlplane
+  - name: clew/controlplane
+    newName: us-central1-docker.pkg.dev/PROJECT/clew/controlplane
     newTag: main
