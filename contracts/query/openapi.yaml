@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Clew Query API
-  version: 0.1.0-draft
+  version: 1.0.0
   description: |
-    Contract 6. Status: DRAFT until the end-of-October freeze. Owner: Vandan (S3).
+    Contract 6. Status: v1. Owner: Vandan (S3).
     Console TypeScript types are generated from this file (console: `npm run gen:api`).
     Never hand-write them.
 
@@ -56,6 +56,44 @@ paths:
               schema: { $ref: "#/components/schemas/Trace" }
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /v1/traces/{trace_id}/causal-edges:
+    get:
+      operationId: listCausalEdges
+      summary: Reconstructed causal edges for one trace.
+      parameters:
+        - $ref: "#/components/parameters/Tenant"
+        - $ref: "#/components/parameters/TraceId"
+      responses:
+        "200":
+          description: Causal edges.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [trace_id, edges]
+                properties:
+                  trace_id: { type: string }
+                  edges:
+                    type: array
+                    items: { $ref: "#/components/schemas/CausalEdge" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /v1/traces/{trace_id}/attribution:
+    get:
+      operationId: getAttribution
+      summary: Critical-path latency attribution for one trace.
+      parameters:
+        - $ref: "#/components/parameters/Tenant"
+        - $ref: "#/components/parameters/TraceId"
+      responses:
+        "200":
+          description: Critical-path attribution.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Attribution" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
 components:
   parameters:
     Tenant:
@@ -63,6 +101,11 @@ components:
       in: header
       required: true
       schema: { type: string, minLength: 1 }
+    TraceId:
+      name: trace_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[0-9a-f]{32}$" }
   responses:
     Error:
       description: Something was wrong with the request.
@@ -95,6 +138,26 @@ components:
         spans:
           type: array
           items: { $ref: "#/components/schemas/Span" }
+    CausalEdge:
+      type: object
+      required: [from_span_id, to_span_id, edge_type, provenance]
+      properties:
+        from_span_id: { type: string }
+        to_span_id: { type: string }
+        edge_type: { type: string, enum: [invoke, handoff, data_dep, retry, fan_in] }
+        provenance: { type: string, enum: [explicit, inferred] }
+    Attribution:
+      type: object
+      required: [trace_id, critical_duration_ms, critical_path, agent_durations_ms]
+      properties:
+        trace_id: { type: string }
+        critical_duration_ms: { type: number }
+        critical_path:
+          type: array
+          items: { type: string }
+        agent_durations_ms:
+          type: object
+          additionalProperties: { type: number }
     Span:
       type: object
       required: [span_id, parent_span_id, name, kind, service_name, agent_name, agent_instance_id,

@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
@@ -82,4 +84,54 @@ func (c *ClickHouseStore) GetTrace(ctx context.Context, tenant, traceID string) 
 		out = append(out, s)
 	}
 	return out, rows.Err()
+}
+
+func (c *ClickHouseStore) ListEdges(ctx context.Context, tenant, traceID string) ([]CausalEdge, error) {
+	rows, err := c.Conn.Query(ctx, `
+		SELECT from_span_id, to_span_id, edge_type, provenance
+		FROM clew.causal_edges FINAL
+		WHERE tenant_id = ? AND trace_id = ?
+		ORDER BY to_span_id, from_span_id, edge_type`, tenant, traceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []CausalEdge
+	for rows.Next() {
+		var edge CausalEdge
+		if err := rows.Scan(&edge.FromSpanID, &edge.ToSpanID, &edge.EdgeType, &edge.Provenance); err != nil {
+			return nil, err
+		}
+		out = append(out, edge)
+	}
+	return out, rows.Err()
+}
+
+func (c *ClickHouseStore) GetAttribution(ctx context.Context, tenant, traceID string) (*Attribution, error) {
+	var (
+		criticalNs uint64
+		path       []string
+		agents     []string
+		durations  []uint64
+	)
+	if err := c.Conn.QueryRow(ctx, `
+		SELECT critical_duration_ns, critical_path, agent_names, agent_duration_ns
+		FROM clew.trace_attribution FINAL
+		WHERE tenant_id = ? AND trace_id = ?
+		LIMIT 1`, tenant, traceID).Scan(&criticalNs, &path, &agents, &durations); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	byAgent := make(map[string]float64, len(agents))
+	for i, agent := range agents {
+		if i < len(durations) {
+			byAgent[agent] = float64(durations[i]) / 1e6
+		}
+	}
+	return &Attribution{
+		TraceID: traceID, CriticalDurationMs: float64(criticalNs) / 1e6,
+		CriticalPath: path, AgentDurationsMs: byAgent,
+	}, nil
 }
