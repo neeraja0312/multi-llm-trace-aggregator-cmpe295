@@ -36,6 +36,34 @@ Updated at the end of every block. This file feeds the per-person contribution m
 | S1 | Full CI (lint → test → build → push → deploy); control-plane contract 7 with fake and client; telemetry contract 9 | `.github/workflows/`, `contracts/controlplane/`, `controlplane/`, `contracts/telemetry.md` |
 | S2 | Terraform: VPC, GKE Standard + Local SSD pool, Artifact Registry, Secret Manager, GCS, Cloud SQL, WIF, budget alerts; k8s manifests | `infra/terraform/`, `deploy/k8s/`, `docs/adr/0004-*` |
 
+## Block 2 (Nov–Dec 2026), sprints S3–S5
+
+### Saransh — S4 Platform (handoff from Kavan)
+
+| Sprint | Work | Files |
+|---|---|---|
+| S3 | Policy schema (contract 8), Go redaction/sampling/retention policy engine, default policy | `contracts/policy/`, `policy/`, `deploy/policy/` |
+| S4 | Postgres-backed control plane service (hashed keys, grace rotation, quotas, audit log); Prometheus & Grafana monitoring stack; S1 handoff doc | `controlplane/service/`, `controlplane/cmd/controlplane/`, `deploy/monitoring/`, `docs/subsystems/S1.md` |
+| S5 | `TenantQuota` client support, k8s & Terraform secrets wiring for real control plane and policy ConfigMaps | `controlplane/client/`, `deploy/k8s/`, `infra/terraform/services.tf`, `contracts/telemetry.md` |
+
+### Vandan — S1 Surface (handoff from Saransh)
+
+| Sprint | Work | Files |
+|---|---|---|
+| S3–S5 | Dependency-free causal DAG, trace layout engine, and event-time waterfall components; S3 Engine handoff doc | `console/src/trace/`, `docs/subsystems/S3.md` |
+
+### Kavan — S2 Data Plane (handoff from Neeraja)
+
+| Sprint | Work | Files |
+|---|---|---|
+| S3–S5 | Workload generator (`tracegen`, `loadgen`), benchmark result contract (contract 10) & CI gate (`bench/gate`); CI GCP guard; S4 Platform handoff doc | `bench/`, `contracts/bench/`, `docs/workload-generator.md`, `docs/subsystems/S4.md`, `.github/workflows/ci.yml` |
+
+### Neeraja — S3 Engine & Pipeline Completion (handoff from Vandan)
+
+| Sprint | Work | Files |
+|---|---|---|
+| S3–S5 | Receiver auth/quota/policy enforcement; Pebble state & watermark-driven batch reconstruction in processor; critical-path attribution; tenant-scoped Query API edges/attribution; S2 Data Plane handoff doc | `receiver/`, `processor/`, `engine/attribution/`, `query/`, `contracts/query/`, `docs/attribution.md`, `docs/reconstruction-tax.md`, `docs/subsystems/S2.md` |
+
 ### Shared
 
-Repo layout, `go.mod`, `docker-compose.yml`, `Makefile`, `build/go.Dockerfile`, README.
+Full-stack integration (`docker-compose.yml`, `Makefile`, ClickHouse `0002_causal_tables.sql`, `console/` Bearer auth + DAG/Waterfall/Attribution UI, `query/isolation/` Gate 04 fuzz suite, CI `stack` job, `README.md`, `docs/tracker/`).

@@ -91,8 +91,14 @@ func run(log *slog.Logger) error {
 			return err
 		}
 		defer db.Close()
+		idleSeal := 30 * time.Second
+		if v := os.Getenv("CLEW_IDLE_SEAL"); v != "" {
+			if d, err := time.ParseDuration(v); err == nil && d > 0 {
+				idleSeal = d
+			}
+		}
 		graphs = &pipeline.Pipeline{
-			State: db, Watermark: pipeline.Watermark{Idle: 30 * time.Second},
+			State: db, Watermark: pipeline.Watermark{Idle: idleSeal},
 			Publish: func(ctx context.Context, key state.Key, version time.Time, edges []causal.Edge, result attribution.Result) error {
 				return publishGraph(ctx, ch, key, version, edges, result)
 			},
@@ -177,16 +183,20 @@ func run(log *slog.Logger) error {
 }
 
 func publishGraph(ctx context.Context, ch driver.Conn, key state.Key, version time.Time, edges []causal.Edge, result attribution.Result) error {
-	from, to := make([]string, 0, len(edges)), make([]string, 0, len(edges))
-	types, provenance := make([]string, 0, len(edges)), make([]string, 0, len(edges))
-	for _, edge := range edges {
-		from, to = append(from, edge.From), append(to, edge.To)
-		types, provenance = append(types, string(edge.Type)), append(provenance, string(edge.Provenance))
-	}
-	if err := ch.Exec(ctx, `INSERT INTO clew.causal_edges
-		(tenant_id, trace_id, from_span_ids, to_span_ids, edge_types, provenances, received_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`, key.Tenant, key.Trace, from, to, types, provenance, version); err != nil {
-		return err
+	if len(edges) > 0 {
+		batch, err := ch.PrepareBatch(ctx, "INSERT INTO clew.causal_edges (tenant_id, trace_id, from_span_id, to_span_id, edge_type, provenance, received_at)")
+		if err != nil {
+			return err
+		}
+		for _, edge := range edges {
+			if err := batch.Append(key.Tenant, key.Trace, edge.From, edge.To, string(edge.Type), string(edge.Provenance), version); err != nil {
+				_ = batch.Abort()
+				return err
+			}
+		}
+		if err := batch.Send(); err != nil {
+			return err
+		}
 	}
 	names := make([]string, 0, len(result.ByAgent))
 	for agent := range result.ByAgent {
