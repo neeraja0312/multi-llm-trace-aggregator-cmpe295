@@ -109,7 +109,7 @@ jobs:
       - run: terraform validate
 
   build-push:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT != ''
     needs: [go, contracts, python, console, terraform]
     runs-on: ubuntu-latest
     permissions: { contents: read, id-token: write }
