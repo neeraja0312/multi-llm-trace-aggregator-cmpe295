@@ -1,0 +1,137 @@
+openapi: 3.1.0
+info:
+  title: Clew Query API
+  version: 0.1.0-draft
+  description: |
+    Contract 6. Status: DRAFT until the end-of-October freeze. Owner: Vandan (S3).
+    Console TypeScript types are generated from this file (console: `npm run gen:api`).
+    Never hand-write them.
+
+    Tenancy: the skeleton reads the tenant from the X-Clew-Tenant header.
+    Before the 295A gate this becomes an API key checked against the control plane.
+servers:
+  - url: http://localhost:8080
+paths:
+  /v1/traces:
+    get:
+      operationId: listTraces
+      summary: Newest traces first.
+      parameters:
+        - $ref: "#/components/parameters/Tenant"
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
+        - name: lookback
+          in: query
+          description: How far back to look, as a Go duration like 15m or 24h.
+          schema: { type: string, default: 1h }
+      responses:
+        "200":
+          description: Trace summaries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [traces]
+                properties:
+                  traces:
+                    type: array
+                    items: { $ref: "#/components/schemas/TraceSummary" }
+        "400": { $ref: "#/components/responses/Error" }
+  /v1/traces/{trace_id}:
+    get:
+      operationId: getTrace
+      summary: Every span of one trace, oldest first.
+      parameters:
+        - $ref: "#/components/parameters/Tenant"
+        - name: trace_id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[0-9a-f]{32}$" }
+      responses:
+        "200":
+          description: The trace.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Trace" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+components:
+  parameters:
+    Tenant:
+      name: X-Clew-Tenant
+      in: header
+      required: true
+      schema: { type: string, minLength: 1 }
+  responses:
+    Error:
+      description: Something was wrong with the request.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string }
+  schemas:
+    TraceSummary:
+      type: object
+      required: [trace_id, root_name, span_count, error_count, start_time, duration_ms, agents]
+      properties:
+        trace_id: { type: string }
+        root_name: { type: string, description: Name of the earliest span. }
+        span_count: { type: integer }
+        error_count: { type: integer }
+        start_time: { type: string, format: date-time }
+        duration_ms: { type: number }
+        agents:
+          type: array
+          items: { type: string }
+    Trace:
+      type: object
+      required: [trace_id, spans]
+      properties:
+        trace_id: { type: string }
+        spans:
+          type: array
+          items: { $ref: "#/components/schemas/Span" }
+    Span:
+      type: object
+      required: [span_id, parent_span_id, name, kind, service_name, agent_name, agent_instance_id,
+                 operation, start_time, duration_ms, status_code, attributes, links, events]
+      properties:
+        span_id: { type: string }
+        parent_span_id: { type: string }
+        name: { type: string }
+        kind: { type: string }
+        service_name: { type: string }
+        agent_name: { type: string }
+        agent_instance_id: { type: string }
+        operation: { type: string }
+        start_time: { type: string, format: date-time }
+        duration_ms: { type: number }
+        status_code: { type: string, enum: [UNSET, OK, ERROR] }
+        status_message: { type: string }
+        attributes:
+          type: object
+          additionalProperties: { type: string }
+        links:
+          type: array
+          items:
+            type: object
+            required: [trace_id, span_id, edge_type]
+            properties:
+              trace_id: { type: string }
+              span_id: { type: string }
+              edge_type: { type: string }
+        events:
+          type: array
+          items:
+            type: object
+            required: [name, time_unix_nano]
+            properties:
+              name: { type: string }
+              time_unix_nano: { type: integer }
+              attributes:
+                type: object
+                additionalProperties: { type: string }

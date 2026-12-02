@@ -1,0 +1,69 @@
+# Local single-node profile: the whole pipeline on one laptop.
+#   make up        # build and start
+#   make demo      # send traces
+#   open http://localhost:5173
+# Dev keys only. Never reuse these anywhere real.
+name: clew
+
+services:
+  redpanda:
+    image: redpandadata/redpanda:v25.2.1
+    command: [redpanda, start, --mode=dev-container, --smp=1, --kafka-addr=PLAINTEXT://0.0.0.0:9092, --advertise-kafka-addr=PLAINTEXT://redpanda:9092]
+    ports: ["19092:9092"]
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"]
+      interval: 3s
+      retries: 30
+
+  topics:
+    image: redpandadata/redpanda:v25.2.1
+    depends_on: { redpanda: { condition: service_healthy } }
+    entrypoint: [sh, -c]
+    command:
+      - rpk topic create clew.spans.v1 -p 6 -X brokers=redpanda:9092 || true;
+        rpk topic create clew.spans.dlq.v1 -p 1 -X brokers=redpanda:9092 || true
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_PASSWORD: dev
+    ports: ["9000:9000", "8123:8123"]
+    volumes: [./contracts/schema/single:/docker-entrypoint-initdb.d:ro]
+    ulimits: { nofile: { soft: 262144, hard: 262144 } }
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--password", "dev", "-q", "SELECT count() FROM clew.spans"]
+      interval: 3s
+      retries: 30
+
+  receiver:
+    build: { context: ., dockerfile: build/go.Dockerfile, args: { SERVICE: receiver } }
+    depends_on: { topics: { condition: service_completed_successfully } }
+    environment:
+      CLEW_BROKERS: redpanda:9092
+      CLEW_AUTH_MODE: static
+      CLEW_TENANT_KEYS: dev-key=dev,acme-key=acme
+    ports: ["4317:4317", "4318:4318", "8888:8888"]
+
+  processor:
+    build: { context: ., dockerfile: build/go.Dockerfile, args: { SERVICE: processor } }
+    depends_on:
+      topics: { condition: service_completed_successfully }
+      clickhouse: { condition: service_healthy }
+    environment:
+      CLEW_BROKERS: redpanda:9092
+      CLEW_CLICKHOUSE_ADDR: clickhouse:9000
+      CLEW_CLICKHOUSE_PASSWORD: dev
+    ports: ["8889:8889"]
+
+  query:
+    build: { context: ., dockerfile: build/go.Dockerfile, args: { SERVICE: query } }
+    depends_on: { clickhouse: { condition: service_healthy } }
+    environment:
+      CLEW_CLICKHOUSE_ADDR: clickhouse:9000
+      CLEW_CLICKHOUSE_PASSWORD: dev
+    ports: ["8080:8080"]
+
+  console:
+    build: { context: ., dockerfile: console/Dockerfile }
+    depends_on: [query]
+    ports: ["5173:80"]

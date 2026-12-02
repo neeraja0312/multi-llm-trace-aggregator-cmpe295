@@ -1,0 +1,43 @@
+# Contract 8 example policy. The laptop profile loads this file.
+# Schema: policy.schema.json. Rules: README.md.
+version: 1
+
+# Applies to every tenant that is not named below.
+default:
+  redaction:
+    # Remove these attributes entirely. "*" matches any run of characters.
+    drop_attributes:
+      - http.request.header.authorization
+      - http.request.header.cookie
+      - "*.password"
+      - "*.secret"
+    # Keep the key, replace the value with [REDACTED].
+    mask_attributes:
+      - user.email
+      - enduser.email
+    # Replace the value with a stable hash. You can still group by it.
+    hash_attributes:
+      - user.id
+      - enduser.id
+    # Look for these inside every other string value.
+    patterns: [email, credit_card, bearer_token, api_key, ssn]
+  sampling:
+    head_rate: 1.0        # keep every trace
+  retention:
+    tier: standard        # 30 days
+
+tenants:
+  # A noisy tenant on a small plan: keep one trace in four, for a week.
+  acme:
+    sampling:
+      head_rate: 0.25
+    retention:
+      tier: short
+  # A tenant with its own id format to hide. Setting "redaction" replaces
+  # the default's whole redaction section, so the built-ins are listed again.
+  globex:
+    redaction:
+      patterns: [email, api_key]
+      custom_patterns:
+        - name: globex_employee_id
+          regex: '\bGX-\d{6}\b'
