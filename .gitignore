@@ -31,4 +31,3 @@ console/dist/
 # Bench output
 bench/results/*.json
 !bench/results/.gitkeep
-tsconfig.tsbuildinfo

@@ -1,0 +1,9 @@
+<!-- Dev only: the default user with no password, reachable from the compose network. -->
+<clickhouse>
+  <users>
+    <default>
+      <networks><ip>::/0</ip></networks>
+      <access_management>1</access_management>
+    </default>
+  </users>
+</clickhouse>
