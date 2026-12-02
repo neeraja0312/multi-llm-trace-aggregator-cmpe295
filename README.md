@@ -72,6 +72,33 @@ The engine (`engine/causal` + `engine/attribution`) is a pure Go library. `CLEW_
 | 9 | Telemetry | `contracts/telemetry.md` | v1 frozen |
 | 10 | Benchmark result | `contracts/bench/` | v1 (`clew.bench.v1`), CI gate in `bench/gate` |
 
+## Verified Results (GCP `e2-standard-8`, `us-central1-a`)
+
+Measured on a single 8-vCPU / 32 GB GCP Compute Engine VM running the full Docker Compose stack (`main` / PR #6):
+
+| Check / Benchmark | Result |
+|---|---|
+| **Postgres Control Plane (`make test-pg`)** | Passed (`0.413s`) |
+| **Gate 04 Tenant Isolation (`isolation-check`)** | `2` tenants, `2,066` requests, `0` violations, `0` unanswered |
+| **Contract 10 CI Gate (`-rate 12000 -workers 32`)** | `359,996` acked, **`11,997.6 spans/s`**, `p95=7.75 ms`, `p99=9.43 ms`, `0` failed (`PASS`) |
+| **Sustained Ingest (`-rate 50000 -workers 96`, `CLEW_RECONSTRUCT=batch`)** | `1,486,611` acked, **`49,544.6 spans/s`**, `p50=6.46 ms`, `p95=11.75 ms`, `p99=15.11 ms`, `0` failed |
+| **Sustained Ingest (`-rate 50000 -workers 96`, `CLEW_RECONSTRUCT=off`)** | `1,499,974` acked, **`49,990.6 spans/s`**, `p50=7.29 ms`, `p95=13.25 ms`, `p99=16.64 ms`, `0` failed (`42,657 spans/s` ClickHouse drain) |
+| **Controlled Processor A/B Tax (`-rate 20000 -duration 15s`)** | Processor drain: `19,236.9 spans/s` (`off`) vs. `1,377.5 spans/s` (`batch`) = **`92.8%` tax** ([details](docs/reconstruction-tax.md)) |
+
+### Console Causal DAG & Critical-Path Attribution
+![Clew Console Causal DAG and Critical-Path Attribution](docs/images/clew-console-dag.png)
+
+### GCP Sustained Ingest & Ack Latency
+![GCP Sustained Ingest Throughput](docs/images/gcp-throughput.png)
+![GCP Ack Latency Percentiles](docs/images/gcp-latency.png)
+
+### Controlled Processor Reconstruction Tax (A/B)
+![GCP Controlled Reconstruction Tax](docs/images/gcp-reconstruction-tax.png)
+
+### Live Grafana & Prometheus Monitoring
+![Grafana Clew Overview Dashboard](docs/images/grafana-overview.png)
+![Prometheus Alert Rules](docs/images/prometheus-alerts.png)
+
 ## Rules
 
 - PRs only. CI must pass. No direct pushes to `main`.
