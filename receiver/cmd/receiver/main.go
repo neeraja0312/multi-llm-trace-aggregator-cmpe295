@@ -18,7 +18,12 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
+	cpv1 "github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/contracts/gen/go/controlplanev1"
+	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/controlplane/client"
+	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/policy"
 	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/receiver/internal/ingest"
 	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/receiver/internal/otlp"
 )
@@ -32,7 +37,14 @@ func main() {
 }
 
 func run(log *slog.Logger) error {
-	auth, err := buildAuth(log)
+	reg := prometheus.NewRegistry()
+	reg.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	auth, closeAuth, err := buildAuth(log, reg)
+	if err != nil {
+		return err
+	}
+	defer closeAuth()
+	policies, err := policy.LoadOrNone(os.Getenv("CLEW_POLICY_FILE"))
 	if err != nil {
 		return err
 	}
@@ -53,12 +65,11 @@ func run(log *slog.Logger) error {
 	}
 	defer prod.Close()
 
-	reg := prometheus.NewRegistry()
-	reg.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 	host, _ := os.Hostname()
 
 	p := &ingest.Pipeline{
 		Auth:       auth,
+		Policies:   policies,
 		Limiter:    ingest.NewTenantLimiter(envFloat("CLEW_TENANT_RATE_SPS", 0), envInt("CLEW_TENANT_BURST", 0), overrides),
 		Admission:  ingest.NewAdmission(int64(envInt("CLEW_MAX_INFLIGHT_BYTES", 256<<20))),
 		Producer:   prod,
@@ -120,16 +131,28 @@ func run(log *slog.Logger) error {
 	return nil
 }
 
-func buildAuth(log *slog.Logger) (ingest.Authenticator, error) {
+func buildAuth(log *slog.Logger, reg prometheus.Registerer) (ingest.Authenticator, func(), error) {
+	noop := func() {}
 	switch mode := env("CLEW_AUTH_MODE", "static"); mode {
 	case "static":
-		return ingest.ParseStaticKeys(env("CLEW_TENANT_KEYS", ""))
+		auth, err := ingest.ParseStaticKeys(env("CLEW_TENANT_KEYS", ""))
+		return auth, noop, err
+	case "controlplane":
+		addr := os.Getenv("CLEW_CONTROLPLANE_ADDR")
+		if addr == "" {
+			return nil, noop, errors.New("CLEW_CONTROLPLANE_ADDR is required")
+		}
+		conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err != nil {
+			return nil, noop, err
+		}
+		return client.New(cpv1.NewKeyServiceClient(conn), reg), func() { _ = conn.Close() }, nil
 	case "none":
 		t := env("CLEW_DEFAULT_TENANT", "default")
 		log.Warn("CLEW_AUTH_MODE=none: every request goes to one tenant. Local dev only.", "tenant", t)
-		return ingest.NoAuth{TenantID: t}, nil
+		return ingest.NoAuth{TenantID: t}, noop, nil
 	default:
-		return nil, errors.New("CLEW_AUTH_MODE must be static or none, got " + mode)
+		return nil, noop, errors.New("CLEW_AUTH_MODE must be static, controlplane, or none, got " + mode)
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	envelopev1 "github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/contracts/gen/go/envelopev1"
+	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/engine/causal"
 )
 
 // Attribute keys we lift into their own columns. Contract 1 and OTel GenAI.
@@ -51,6 +52,22 @@ type Row struct {
 	EventsJSON      string
 	ReceivedAt      time.Time
 	BatchID         string
+}
+
+// CausalSpan extracts the graph projection of a stored span.
+func (r Row) CausalSpan() causal.Span {
+	clock, _ := causal.ParseClock(r.Attributes["clew.causal.clock"])
+	attempt, _ := strconv.Atoi(r.Attributes["clew.causal.attempt"])
+	s := causal.Span{
+		SpanID: r.SpanID, ParentSpanID: r.ParentSpanID, AgentName: r.AgentName,
+		InstanceID: r.AgentInstanceID, Clock: clock, Attempt: attempt, StartUnixNano: r.StartTime.UnixNano(),
+	}
+	for i, traceID := range r.LinkTraceIDs {
+		if traceID == r.TraceID && i < len(r.LinkSpanIDs) && i < len(r.LinkEdgeTypes) {
+			s.Links = append(s.Links, causal.Link{SpanID: r.LinkSpanIDs[i], Type: causal.EdgeType(r.LinkEdgeTypes[i])})
+		}
+	}
+	return s
 }
 
 // Values returns the row in column order, for a ClickHouse batch Append.

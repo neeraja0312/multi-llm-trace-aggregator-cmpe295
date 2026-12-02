@@ -1,4 +1,4 @@
-// Package api is the Query API (contract 6, draft). HTTP handlers over a Store.
+// Package api is the Query API (contract 6, v1). HTTP handlers over a Store.
 package api
 
 import (
@@ -24,6 +24,20 @@ type Link struct {
 	TraceID  string `json:"trace_id"`
 	SpanID   string `json:"span_id"`
 	EdgeType string `json:"edge_type"`
+}
+
+type CausalEdge struct {
+	FromSpanID string `json:"from_span_id"`
+	ToSpanID   string `json:"to_span_id"`
+	EdgeType   string `json:"edge_type"`
+	Provenance string `json:"provenance"`
+}
+
+type Attribution struct {
+	TraceID            string             `json:"trace_id"`
+	CriticalDurationMs float64            `json:"critical_duration_ms"`
+	CriticalPath       []string           `json:"critical_path"`
+	AgentDurationsMs   map[string]float64 `json:"agent_durations_ms"`
 }
 
 type Event struct {
@@ -56,10 +70,20 @@ type Store interface {
 	GetTrace(ctx context.Context, tenant, traceID string) ([]Span, error)
 }
 
+// DerivedStore is implemented by stores that have the optional PR5 derived
+// tables. Keeping this separate preserves the small fake Store used by basic
+// query tests and lets deployments roll out the migrations independently.
+type DerivedStore interface {
+	ListEdges(ctx context.Context, tenant, traceID string) ([]CausalEdge, error)
+	GetAttribution(ctx context.Context, tenant, traceID string) (*Attribution, error)
+}
+
 var traceIDRe = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 type Server struct {
-	Store Store
+	Store                Store
+	Authorize            Authorize
+	AllowDevTenantHeader bool
 	// AllowOrigin is sent as Access-Control-Allow-Origin. Set for the console dev server.
 	AllowOrigin string
 }
@@ -68,7 +92,62 @@ func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/traces", s.listTraces)
 	mux.HandleFunc("GET /v1/traces/{trace_id}", s.getTrace)
-	return s.cors(mux)
+	mux.HandleFunc("GET /v1/traces/{trace_id}/causal-edges", s.getEdges)
+	mux.HandleFunc("GET /v1/traces/{trace_id}/attribution", s.getAttribution)
+	return s.cors(s.authenticate(mux))
+}
+
+func (s *Server) getEdges(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := tenantOf(w, r)
+	if !ok {
+		return
+	}
+	id := r.PathValue("trace_id")
+	if !traceIDRe.MatchString(id) {
+		writeErr(w, http.StatusBadRequest, "trace_id must be 32 lowercase hex chars")
+		return
+	}
+	store, ok := s.Store.(DerivedStore)
+	if !ok {
+		writeErr(w, http.StatusNotImplemented, "causal edges are not enabled")
+		return
+	}
+	edges, err := store.ListEdges(r.Context(), tenant, id)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "query failed")
+		return
+	}
+	if edges == nil {
+		edges = []CausalEdge{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"trace_id": id, "edges": edges})
+}
+
+func (s *Server) getAttribution(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := tenantOf(w, r)
+	if !ok {
+		return
+	}
+	id := r.PathValue("trace_id")
+	if !traceIDRe.MatchString(id) {
+		writeErr(w, http.StatusBadRequest, "trace_id must be 32 lowercase hex chars")
+		return
+	}
+	store, ok := s.Store.(DerivedStore)
+	if !ok {
+		writeErr(w, http.StatusNotImplemented, "attribution is not enabled")
+		return
+	}
+	attribution, err := store.GetAttribution(r.Context(), tenant, id)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "query failed")
+		return
+	}
+	if attribution == nil {
+		writeErr(w, http.StatusNotFound, "attribution not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, attribution)
 }
 
 func (s *Server) listTraces(w http.ResponseWriter, r *http.Request) {
@@ -128,6 +207,9 @@ func (s *Server) getTrace(w http.ResponseWriter, r *http.Request) {
 }
 
 func tenantOf(w http.ResponseWriter, r *http.Request) (string, bool) {
+	if tenant, ok := r.Context().Value(tenantContextKey{}).(string); ok {
+		return tenant, true
+	}
 	t := r.Header.Get("X-Clew-Tenant")
 	if t == "" {
 		writeErr(w, http.StatusBadRequest, "X-Clew-Tenant header is required")
@@ -140,7 +222,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.AllowOrigin != "" {
 			w.Header().Set("Access-Control-Allow-Origin", s.AllowOrigin)
-			w.Header().Set("Access-Control-Allow-Headers", "X-Clew-Tenant, Content-Type")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, X-Clew-Tenant, Content-Type")
 			if r.Method == http.MethodOptions {
 				w.WriteHeader(http.StatusNoContent)
 				return

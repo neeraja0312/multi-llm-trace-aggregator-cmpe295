@@ -43,7 +43,7 @@ func do(h http.Handler, path, tenant string) *httptest.ResponseRecorder {
 
 func TestListTraces(t *testing.T) {
 	fs := &fakeStore{}
-	h := (&Server{Store: fs}).Routes()
+	h := (&Server{Store: fs, AllowDevTenantHeader: true}).Routes()
 
 	w := do(h, "/v1/traces?limit=10", "acme")
 	if w.Code != 200 || fs.lastLimit != 10 {
@@ -63,7 +63,7 @@ func TestListTraces(t *testing.T) {
 }
 
 func TestBadRequests(t *testing.T) {
-	h := (&Server{Store: &fakeStore{}}).Routes()
+	h := (&Server{Store: &fakeStore{}, AllowDevTenantHeader: true}).Routes()
 	cases := map[string]struct {
 		path, tenant string
 		code         int

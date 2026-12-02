@@ -1,20 +1,15 @@
-// Command processor is the walking-skeleton stream processor.
-//
-// It does one thing: read envelopes from Redpanda, write the spans to
-// ClickHouse, then commit the offsets. No reconstruction yet. That arrives
-// in sprint S4 (Pebble state, watermarks, the Reconstructor from engine/causal).
-//
-// Delivery: offsets are committed only after ClickHouse accepted the rows.
-// A crash between the two replays the batch; the table dedups (contract 5).
+// Command processor stores raw spans and optionally maintains causal graphs.
 package main
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"sort"
 	"strconv"
 	"strings"
 	"syscall"
@@ -29,7 +24,11 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	envelopev1 "github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/contracts/gen/go/envelopev1"
+	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/engine/attribution"
+	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/engine/causal"
+	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/processor/internal/pipeline"
 	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/processor/internal/rows"
+	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/processor/internal/state"
 )
 
 var (
@@ -80,6 +79,28 @@ func run(log *slog.Logger) error {
 	}
 	defer ch.Close()
 
+	var graphs *pipeline.Pipeline
+	switch mode := env("CLEW_RECONSTRUCT", "off"); mode {
+	case "off":
+	case "batch", "streaming":
+		if mode == "streaming" {
+			log.Warn("incremental reconstruction is unavailable; using batch reconstruction at the idle watermark")
+		}
+		db, err := state.Open(env("CLEW_STATE_DIR", "clew-state"))
+		if err != nil {
+			return err
+		}
+		defer db.Close()
+		graphs = &pipeline.Pipeline{
+			State: db, Watermark: pipeline.Watermark{Idle: 30 * time.Second},
+			Publish: func(ctx context.Context, key state.Key, version time.Time, edges []causal.Edge, result attribution.Result) error {
+				return publishGraph(ctx, ch, key, version, edges, result)
+			},
+		}
+	default:
+		return fmt.Errorf("invalid CLEW_RECONSTRUCT mode %q", mode)
+	}
+
 	cl, err := kgo.NewClient(
 		kgo.SeedBrokers(strings.Split(env("CLEW_BROKERS", "localhost:9092"), ",")...),
 		kgo.ConsumerGroup(env("CLEW_GROUP", "clew-processor")),
@@ -91,18 +112,23 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	defer cl.Close()
+	defer cl.CloseAllowingRebalance()
 
 	maxRecords := envInt("CLEW_POLL_MAX_RECORDS", 5000)
 	log.Info("processor up")
 
+	var nextFlush time.Time
 	for {
-		fetches := cl.PollRecords(ctx, maxRecords)
+		pollCtx, cancel := context.WithTimeout(ctx, time.Second)
+		fetches := cl.PollRecords(pollCtx, maxRecords)
+		cancel()
 		if ctx.Err() != nil {
 			return nil
 		}
 		fetches.EachError(func(t string, p int32, err error) {
-			log.Warn("fetch error", "topic", t, "partition", p, "err", err)
+			if !errors.Is(err, context.DeadlineExceeded) {
+				log.Warn("fetch error", "topic", t, "partition", p, "err", err)
+			}
 		})
 
 		var batch []rows.Row
@@ -131,12 +157,49 @@ func run(log *slog.Logger) error {
 			}
 			spansWritten.Add(float64(len(batch)))
 			ingestLag.Observe(time.Since(oldest).Seconds())
+			if graphs != nil {
+				if err := graphs.Apply(batch); err != nil {
+					return fmt.Errorf("persist reconstruction state: %w", err)
+				}
+			}
 		}
 		if err := cl.CommitUncommittedOffsets(ctx); err != nil && ctx.Err() == nil {
 			log.Warn("commit failed; batch will replay", "err", err)
 		}
 		cl.AllowRebalance()
+		if now := time.Now(); graphs != nil && !now.Before(nextFlush) {
+			if err := graphs.Flush(ctx, now); err != nil && ctx.Err() == nil {
+				log.Error("publish graph snapshots", "err", err)
+			}
+			nextFlush = now.Add(time.Second)
+		}
 	}
+}
+
+func publishGraph(ctx context.Context, ch driver.Conn, key state.Key, version time.Time, edges []causal.Edge, result attribution.Result) error {
+	from, to := make([]string, 0, len(edges)), make([]string, 0, len(edges))
+	types, provenance := make([]string, 0, len(edges)), make([]string, 0, len(edges))
+	for _, edge := range edges {
+		from, to = append(from, edge.From), append(to, edge.To)
+		types, provenance = append(types, string(edge.Type)), append(provenance, string(edge.Provenance))
+	}
+	if err := ch.Exec(ctx, `INSERT INTO clew.causal_edges
+		(tenant_id, trace_id, from_span_ids, to_span_ids, edge_types, provenances, received_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, key.Tenant, key.Trace, from, to, types, provenance, version); err != nil {
+		return err
+	}
+	names := make([]string, 0, len(result.ByAgent))
+	for agent := range result.ByAgent {
+		names = append(names, agent)
+	}
+	sort.Strings(names)
+	durations := make([]uint64, 0, len(names))
+	for _, name := range names {
+		durations = append(durations, uint64(result.ByAgent[name]))
+	}
+	return ch.Exec(ctx, `INSERT INTO clew.trace_attribution
+		(tenant_id, trace_id, critical_duration_ns, critical_path, agent_names, agent_duration_ns, computed_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, key.Tenant, key.Trace, uint64(result.Duration), result.CriticalPath, names, durations, version)
 }
 
 // insertWithRetry keeps trying until ClickHouse takes the batch or we shut down.

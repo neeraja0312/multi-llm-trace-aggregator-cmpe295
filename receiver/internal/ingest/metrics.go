@@ -6,6 +6,7 @@ import "github.com/prometheus/client_golang/prometheus"
 type Metrics struct {
 	accepted   *prometheus.CounterVec
 	rejected   *prometheus.CounterVec
+	sampled    *prometheus.CounterVec
 	inflight   prometheus.Gauge
 	AckLatency *prometheus.HistogramVec
 	Requests   *prometheus.CounterVec
@@ -13,6 +14,10 @@ type Metrics struct {
 
 func NewMetrics(reg prometheus.Registerer) *Metrics {
 	m := &Metrics{
+		sampled: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Name: "clew_receiver_spans_sampled_out_total",
+			Help: "Spans omitted by the tenant's head sampling policy.",
+		}, []string{"tenant_id"}),
 		accepted: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "clew_receiver_spans_accepted_total",
 			Help: "Spans acked to the client after Redpanda acked them.",
@@ -36,7 +41,7 @@ func NewMetrics(reg prometheus.Registerer) *Metrics {
 		}, []string{"protocol", "code"}),
 	}
 	if reg != nil {
-		reg.MustRegister(m.accepted, m.rejected, m.inflight, m.AckLatency, m.Requests)
+		reg.MustRegister(m.accepted, m.rejected, m.sampled, m.inflight, m.AckLatency, m.Requests)
 	}
 	return m
 }

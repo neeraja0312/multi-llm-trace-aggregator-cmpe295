@@ -16,7 +16,11 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
+	cpv1 "github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/contracts/gen/go/controlplanev1"
+	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/controlplane/client"
 	"github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/query/internal/api"
 )
 
@@ -54,6 +58,23 @@ func run(log *slog.Logger) error {
 	reg.MustRegister(collectors.NewGoCollector(), reqSeconds)
 
 	srv := &api.Server{Store: &api.ClickHouseStore{Conn: ch}, AllowOrigin: os.Getenv("CLEW_CORS_ORIGIN")}
+	if addr := os.Getenv("CLEW_CONTROLPLANE_ADDR"); addr != "" {
+		conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err != nil {
+			return err
+		}
+		defer conn.Close()
+		keys := client.New(cpv1.NewKeyServiceClient(conn), reg)
+		srv.Authorize = func(ctx context.Context, key string) (string, bool) {
+			grant := keys.Verify(ctx, key)
+			if grant == nil || !grant.Has(cpv1.Scope_SCOPE_QUERY) {
+				return "", false
+			}
+			return grant.Tenant, true
+		}
+	} else {
+		srv.AllowDevTenantHeader = os.Getenv("CLEW_QUERY_AUTH_MODE") == "dev-header"
+	}
 	mux := http.NewServeMux()
 	mux.Handle("/v1/", timed(srv.Routes()))
 	mux.Handle("/metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
