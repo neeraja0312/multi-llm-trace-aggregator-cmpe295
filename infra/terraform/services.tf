@@ -42,7 +42,7 @@ resource "google_storage_bucket" "payloads" {
 # Secret containers only. Values are set by hand (`gcloud secrets versions add`),
 # never in Terraform, so they never land in state.
 resource "google_secret_manager_secret" "secrets" {
-  for_each  = toset(["clickhouse-password", "controlplane-db-password", "redpanda-sasl-password"])
+  for_each  = toset(["clickhouse-password", "controlplane-db-password", "controlplane-dsn", "controlplane-root-key", "redpanda-sasl-password"])
   secret_id = "clew-${each.value}"
   replication {
     auto {}

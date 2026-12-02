@@ -26,9 +26,32 @@ A revoked key keeps working for at most one TTL. That's the trade, and it's writ
 Why: an outage must not drop data from tenants we already know. It also must not let a new,
 unchecked key in. Metric `clew_controlplane_client_stale_hits_total` counts fail-open answers.
 
-## Fakes (ship on day one)
+## Implementations
 
-- `controlplane/fake`: an in-memory `KeyService` loaded from a small YAML-like spec. Used by tests and the local profile.
-- `controlplane/client`: the real client with the cache and failure rules above. Works against the fake or the real service.
+| What | Where | Used by |
+|---|---|---|
+| Real service | `controlplane/service`, `controlplane/cmd/controlplane` | The cluster and the laptop profile |
+| Fake | `controlplane/fake`: in-memory `KeyService` | Unit tests of other services |
+| Client | `controlplane/client`: the cache and failure rules above | Receiver, query service |
 
-The real service (Postgres on Cloud SQL, hashed rotatable keys, quota accounting) is sprint S3.
+### The real service (sprint S3, done)
+
+- Store: Postgres (Cloud SQL in the cluster). Schema in `controlplane/service/schema.sql`, applied at start.
+  An in-memory store runs the same tests.
+- Keys: `clew_` + 48 hex chars (192 random bits). Only the SHA-256 is stored. The raw key is shown once.
+- Rotation: a new key with the same name and scopes. The old one works for `grace_seconds`, then stops.
+  Near the end its cache TTL shrinks, so no caller keeps it alive past the deadline.
+- Quotas: `VerifyKey` returns the tenant's quota. The receiver's rate limiter uses it.
+  A changed quota applies within one cache TTL, no restart.
+- Audit log: one row per change. Never contains a raw key.
+
+### Who may do what on the admin API
+
+| Caller | Can |
+|---|---|
+| Root key (`CLEW_ROOT_KEY`) | Everything: create and delete tenants, change quotas, act as admin on any tenant |
+| Tenant key with `admin` scope | Rename its tenant; create, list, rotate, revoke its own keys |
+| Any other key | Nothing (403) |
+
+- A tenant admin asking about **another** tenant gets 404, same as for a tenant that doesn't exist. Tenant ids can't be probed.
+- The root key is not a tenant key. `VerifyKey` refuses it, so it can't send spans or read traces.
