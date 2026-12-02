@@ -1,0 +1,42 @@
+// Contract 3: internal event envelope.
+// Owner at freeze: Neeraja (S2 Data Plane). Changes need two approvals.
+//
+// One Envelope = the spans of ONE trace from ONE ingest request.
+// The receiver splits every OTLP request by trace_id before producing,
+// so a processor never has to look across records to find a trace's spans.
+//
+// Topic layout lives in contracts/envelope/README.md.
+
+syntax = "proto3";
+
+package clew.envelope.v1;
+
+option go_package = "github.com/neeraja0312/multi-llm-trace-aggregator-cmpe295/contracts/gen/go/envelopev1";
+
+message Envelope {
+  // Bumped only on a breaking change. Processors reject versions they don't know.
+  uint32 schema_version = 1;
+
+  // Set by the receiver from the API key. Never trusted from the client.
+  string tenant_id = 2;
+
+  // 16 bytes, same as OTLP. Also the record key (hex) so a trace stays on one partition.
+  bytes trace_id = 3;
+
+  // Wall clock on the receiver when the request was accepted. Used as the
+  // ingestion-time anchor for watermarks (see docs/causal-model.md).
+  fixed64 received_unix_nano = 4;
+
+  // Which receiver pod accepted it. Debugging only.
+  string receiver_id = 5;
+
+  // Unique per ingest request. Lets the processor spot a redelivered batch.
+  string batch_id = 6;
+
+  // Serialized opentelemetry.proto.trace.v1.TracesData holding only this trace's spans.
+  // Kept as bytes so this contract does not pin an OTLP proto version.
+  bytes otlp_traces_data = 7;
+
+  // How many spans are inside otlp_traces_data. Lets consumers count without decoding.
+  uint32 span_count = 8;
+}

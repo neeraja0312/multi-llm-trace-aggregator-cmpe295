@@ -1,0 +1,24 @@
+<!-- Shared by all four nodes. 2 shards x 2 replicas, coordinated by one Keeper (dev only; prod uses 3). -->
+<clickhouse>
+  <remote_servers>
+    <clew>
+      <shard>
+        <internal_replication>true</internal_replication>
+        <replica><host>ch-s1-r1</host><port>9000</port></replica>
+        <replica><host>ch-s1-r2</host><port>9000</port></replica>
+      </shard>
+      <shard>
+        <internal_replication>true</internal_replication>
+        <replica><host>ch-s2-r1</host><port>9000</port></replica>
+        <replica><host>ch-s2-r2</host><port>9000</port></replica>
+      </shard>
+    </clew>
+  </remote_servers>
+  <zookeeper>
+    <node><host>keeper</host><port>9181</port></node>
+  </zookeeper>
+  <distributed_ddl>
+    <path>/clickhouse/task_queue/ddl</path>
+  </distributed_ddl>
+  <listen_host>0.0.0.0</listen_host>
+</clickhouse>

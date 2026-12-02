@@ -1,0 +1,26 @@
+# ClickHouse 2 shards x 2 replicas, for testing contract 5 cluster migrations.
+#   docker compose -f deploy/clickhouse-cluster/docker-compose.yml up -d
+#   ./deploy/clickhouse-cluster/migrate.sh
+# Owner: Neeraja (S2). The GKE version lives in deploy/k8s (Kavan).
+x-ch: &ch
+  image: clickhouse/clickhouse-server:25.8
+  depends_on: [keeper]
+  ulimits: { nofile: { soft: 262144, hard: 262144 } }
+
+services:
+  keeper:
+    image: clickhouse/clickhouse-keeper:25.8
+    volumes: [./keeper.xml:/etc/clickhouse-keeper/keeper_config.d/keeper.xml:ro]
+  ch-s1-r1:
+    <<: *ch
+    ports: ["19000:9000", "18123:8123"]
+    volumes: [./cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro, ./macros-s1-r1.xml:/etc/clickhouse-server/config.d/macros.xml:ro, ./users.xml:/etc/clickhouse-server/users.d/dev.xml:ro]
+  ch-s1-r2:
+    <<: *ch
+    volumes: [./cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro, ./macros-s1-r2.xml:/etc/clickhouse-server/config.d/macros.xml:ro, ./users.xml:/etc/clickhouse-server/users.d/dev.xml:ro]
+  ch-s2-r1:
+    <<: *ch
+    volumes: [./cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro, ./macros-s2-r1.xml:/etc/clickhouse-server/config.d/macros.xml:ro, ./users.xml:/etc/clickhouse-server/users.d/dev.xml:ro]
+  ch-s2-r2:
+    <<: *ch
+    volumes: [./cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro, ./macros-s2-r2.xml:/etc/clickhouse-server/config.d/macros.xml:ro, ./users.xml:/etc/clickhouse-server/users.d/dev.xml:ro]
