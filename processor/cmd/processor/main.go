@@ -82,7 +82,10 @@ func run(log *slog.Logger) error {
 	var graphs *pipeline.Pipeline
 	switch mode := env("CLEW_RECONSTRUCT", "off"); mode {
 	case "off":
-	case "streaming":
+	case "batch", "streaming":
+		if mode == "streaming" {
+			log.Warn("incremental reconstruction is unavailable; using batch reconstruction at the idle watermark")
+		}
 		db, err := state.Open(env("CLEW_STATE_DIR", "clew-state"))
 		if err != nil {
 			return err

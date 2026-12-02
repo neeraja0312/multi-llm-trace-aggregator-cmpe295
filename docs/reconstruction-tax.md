@@ -42,3 +42,8 @@ The current repository contains the load generator and receiver benchmark
 scaffold, but no validated reconstruction-tax result yet. A benchmark result
 should not be described as complete until the enabled and disabled runs are
 both captured in `bench/results/`.
+
+`CLEW_RECONSTRUCT=batch` reconstructs a changed trace at its idle watermark
+using the existing batch engine. The legacy `streaming` setting uses the same
+path until incremental reconstruction lands. Label any measurements from
+this version as batch reconstruction.

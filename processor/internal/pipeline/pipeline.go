@@ -13,9 +13,9 @@ import (
 type Publish func(context.Context, state.Key, time.Time, []causal.Edge, attribution.Result) error
 
 type Pipeline struct {
-	State state.Store
+	State     state.Store
 	Watermark Watermark
-	Publish Publish
+	Publish   Publish
 }
 
 // Apply persists one trace's changes before the consumer commits its offsets.
@@ -42,7 +42,7 @@ func (p *Pipeline) Apply(batch []rows.Row) error {
 			trace.Nodes[row.SpanID] = attribution.Node{
 				SpanID: row.SpanID, AgentName: row.AgentName, Start: row.StartTime, End: row.EndTime,
 			}
-			trace.Graph.Apply(row.CausalSpan())
+			trace.Spans = append(trace.Spans, row.CausalSpan())
 			if row.ReceivedAt.After(trace.LastArrival) {
 				trace.LastArrival = row.ReceivedAt
 			}
@@ -66,7 +66,9 @@ func (p *Pipeline) Flush(ctx context.Context, now time.Time) error {
 		if trace.Published || trace.LastArrival.After(watermark) {
 			return nil
 		}
-		graph := trace.Graph.Graph()
+		// The engine currently exposes batch reconstruction. Rebuild only
+		// when a changed trace reaches its idle watermark.
+		graph := causal.Reconstruct(trace.Spans)
 		nodes := make([]attribution.Node, 0, len(trace.Nodes))
 		for _, node := range trace.Nodes {
 			nodes = append(nodes, node)

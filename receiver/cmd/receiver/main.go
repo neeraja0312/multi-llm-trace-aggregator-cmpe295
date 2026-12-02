@@ -69,7 +69,7 @@ func run(log *slog.Logger) error {
 
 	p := &ingest.Pipeline{
 		Auth:       auth,
-		Policies: policies,
+		Policies:   policies,
 		Limiter:    ingest.NewTenantLimiter(envFloat("CLEW_TENANT_RATE_SPS", 0), envInt("CLEW_TENANT_BURST", 0), overrides),
 		Admission:  ingest.NewAdmission(int64(envInt("CLEW_MAX_INFLIGHT_BYTES", 256<<20))),
 		Producer:   prod,

@@ -25,10 +25,10 @@ type Node struct {
 
 // Result is deterministic for a fixed set of nodes and edges.
 type Result struct {
-	Duration    time.Duration
+	Duration     time.Duration
 	CriticalPath []string
-	ByAgent     map[string]time.Duration
-	BySpan      map[string]time.Duration
+	ByAgent      map[string]time.Duration
+	BySpan       map[string]time.Duration
 }
 
 type score struct {

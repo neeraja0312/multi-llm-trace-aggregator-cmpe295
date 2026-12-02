@@ -46,13 +46,13 @@ func (t *TenantLimiter) AllowQuota(tenant string, n int, r float64, burst int) (
 	if l == nil {
 		return true, 0
 	}
-	r := l.ReserveN(time.Now(), n)
-	if !r.OK() {
+	reservation := l.ReserveN(time.Now(), n)
+	if !reservation.OK() {
 		// The request is bigger than the whole bucket. Waiting won't help.
 		return false, time.Second
 	}
-	if d := r.Delay(); d > 0 {
-		r.Cancel() // give the tokens back; we are rejecting
+	if d := reservation.Delay(); d > 0 {
+		reservation.Cancel() // give the tokens back; we are rejecting
 		return false, d
 	}
 	return true, 0

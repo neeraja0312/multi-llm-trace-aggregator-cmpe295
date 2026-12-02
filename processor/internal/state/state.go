@@ -11,7 +11,7 @@ import (
 type Key struct{ Tenant, Trace string }
 
 type Trace struct {
-	Graph       causal.Stream
+	Spans       []causal.Span
 	Nodes       map[string]attribution.Node
 	LastArrival time.Time
 	Published   bool

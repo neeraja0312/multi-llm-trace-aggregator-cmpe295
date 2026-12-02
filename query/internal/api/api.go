@@ -81,8 +81,8 @@ type DerivedStore interface {
 var traceIDRe = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 type Server struct {
-	Store Store
-	Authorize Authorize
+	Store                Store
+	Authorize            Authorize
 	AllowDevTenantHeader bool
 	// AllowOrigin is sent as Access-Control-Allow-Origin. Set for the console dev server.
 	AllowOrigin string
