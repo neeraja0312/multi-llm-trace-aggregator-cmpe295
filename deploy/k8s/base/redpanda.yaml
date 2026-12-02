@@ -1,0 +1,56 @@
+# Dev: one Redpanda broker. Load tests use the 3-broker Helm release (RF=3), created and destroyed per run.
+apiVersion: v1
+kind: Service
+metadata: { name: redpanda }
+spec:
+  clusterIP: None
+  selector: { app: redpanda }
+  ports: [{ name: kafka, port: 9092 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: redpanda }
+spec:
+  serviceName: redpanda
+  replicas: 1
+  selector: { matchLabels: { app: redpanda } }
+  template:
+    metadata: { labels: { app: redpanda } }
+    spec:
+      containers:
+        - name: redpanda
+          image: redpandadata/redpanda:v25.2.1
+          args:
+            - redpanda
+            - start
+            - --mode=dev-container
+            - --smp=1
+            - --kafka-addr=PLAINTEXT://0.0.0.0:9092
+            - --advertise-kafka-addr=PLAINTEXT://redpanda-0.redpanda.clew.svc.cluster.local:9092
+          ports: [{ containerPort: 9092 }]
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { memory: 2Gi }
+          volumeMounts: [{ name: data, mountPath: /var/lib/redpanda/data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 20Gi } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata: { name: create-topics }
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: rpk
+          image: redpandadata/redpanda:v25.2.1
+          command: [sh, -c]
+          args:
+            - >
+              rpk topic create clew.spans.v1 -p 6 -c retention.ms=86400000 -X brokers=redpanda:9092 || true;
+              rpk topic create clew.spans.dlq.v1 -p 1 -c retention.ms=604800000 -X brokers=redpanda:9092 || true

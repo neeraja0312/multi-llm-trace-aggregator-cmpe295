@@ -1,0 +1,170 @@
+# CI: lint -> test -> build -> push -> deploy-dev.
+# Owner: Kavan (Ops & Cost) for deploy; Neeraja (Build & Quality) for the gates.
+# Every PR must pass lint + test jobs before it can merge (branch protection on main).
+# Push and deploy run only on main.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  REGION: us-central1
+  REGISTRY: us-central1-docker.pkg.dev/${{ vars.GCP_PROJECT }}/clew
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-python@v5 # the engine's oracle test runs the 273 Python
+        with: { python-version: "3.12" }
+      - name: gofmt
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - run: go vet ./...
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - name: test
+        env: { CLEW_REQUIRE_ORACLE: "1" }
+        run: go test -race -coverprofile=coverage.out ./...
+      - name: coverage summary
+        run: go tool cover -func=coverage.out | tail -1
+
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bufbuild/buf-action@v1
+        with: { setup_only: true }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      # one go install per tool: they live in different modules
+      - run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+      - name: lint protos
+        run: |
+          (cd contracts/envelope && buf lint)
+          (cd contracts/controlplane && buf lint)
+      - name: generated code is up to date
+        run: |
+          (cd contracts/envelope && buf generate)
+          (cd contracts/controlplane && buf generate)
+          git diff --exit-code contracts/gen || (echo "run 'make proto' and commit the result" && exit 1)
+      - name: breaking changes vs main
+        if: github.event_name == 'pull_request'
+        # compare against the local clone (the repo is private), and skip
+        # a contract that isn't on main yet: nothing to break
+        run: |
+          git fetch --depth=1 origin main:main
+          for d in contracts/envelope contracts/controlplane; do
+            if git cat-file -e main:$d 2>/dev/null; then
+              (cd $d && buf breaking --against "$GITHUB_WORKSPACE/.git#branch=main,subdir=$d")
+            else
+              echo "skip $d: not on main yet"
+            fi
+          done
+
+  python:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: sdk-python } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e '.[dev]'
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+      - name: conformance kit on golden payloads
+        run: python -m clew.conformance ../contracts/semconv/golden/*.json
+
+  console:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: console } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: console/package-lock.json }
+      - run: npm ci
+      - run: npm run build # generates API types from contract 6, typechecks, bundles
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: infra/terraform } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  build-push:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT != ''
+    needs: [go, contracts, python, console, terraform]
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    strategy:
+      matrix:
+        include:
+          - { image: receiver, dockerfile: build/go.Dockerfile, service: receiver }
+          - { image: processor, dockerfile: build/go.Dockerfile, service: processor }
+          - { image: query, dockerfile: build/go.Dockerfile, service: query }
+          - { image: fake-controlplane, dockerfile: build/go.Dockerfile, service: fake-controlplane }
+          - { image: console, dockerfile: console/Dockerfile, service: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2 # keyless: GitHub OIDC -> Workload Identity Federation
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: SERVICE=${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ matrix.image }}:${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ matrix.image }}:main
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy-dev:
+    needs: [build-push]
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/get-gke-credentials@v2
+        with: { cluster_name: clew-dev, location: "${{ env.REGION }}-a" }
+      - name: pin images to this commit
+        working-directory: deploy/k8s/overlays/dev
+        run: |
+          for img in receiver processor query fake-controlplane console; do
+            kustomize edit set image "clew/$img=${{ env.REGISTRY }}/$img:${{ github.sha }}"
+          done
+      - name: apply
+        # The ClickHouse schema configmap reads contracts/, outside the kustomize folder.
+        run: kubectl kustomize --load-restrictor LoadRestrictionsNone deploy/k8s/overlays/dev | kubectl apply -f -
+      - run: |
+          for d in receiver processor query console; do
+            kubectl -n clew rollout status deploy/$d --timeout=180s
+          done

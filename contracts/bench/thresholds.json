@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "min_acked_spans_per_sec": 10000,
+  "max_failed_request_rate": 0.01,
+  "max_ack_latency_ms": {
+    "p95": 100,
+    "p99": 250
+  }
+}

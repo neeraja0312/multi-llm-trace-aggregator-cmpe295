@@ -1,0 +1,162 @@
+openapi: 3.1.0
+info:
+  title: Clew Control Plane — admin API
+  version: 1.0.0
+  description: |
+    Contract 7, admin half. Owner: Kavan (S4). The hot-path half is gRPC (controlplane.proto).
+    Every call needs an API key with SCOPE_ADMIN for the tenant, sent as "Authorization: Bearer <key>".
+    Every mutating call writes an audit log row.
+servers:
+  - url: http://localhost:8090
+security:
+  - bearer: []
+paths:
+  /v1/tenants:
+    post:
+      operationId: createTenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TenantCreate" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Tenant" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+    get:
+      operationId: listTenants
+      responses:
+        "200":
+          description: Tenants this key can see.
+          content:
+            application/json:
+              schema: { type: object, required: [tenants], properties: { tenants: { type: array, items: { $ref: "#/components/schemas/Tenant" } } } }
+  /v1/tenants/{tenant_id}:
+    parameters: [{ $ref: "#/components/parameters/TenantID" }]
+    get:
+      operationId: getTenant
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Tenant" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateTenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TenantUpdate" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Tenant" } } } }
+    delete:
+      operationId: deleteTenant
+      description: Soft delete. Keys stop working at once; data is removed by retention.
+      responses:
+        "204": { description: Deleted }
+  /v1/tenants/{tenant_id}/keys:
+    parameters: [{ $ref: "#/components/parameters/TenantID" }]
+    post:
+      operationId: createKey
+      description: Returns the raw key ONCE. Only its hash is stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scopes]
+              properties:
+                name: { type: string }
+                scopes: { type: array, items: { $ref: "#/components/schemas/Scope" } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Key"
+                  - type: object
+                    required: [api_key]
+                    properties: { api_key: { type: string, description: Shown once. } }
+    get:
+      operationId: listKeys
+      responses:
+        "200":
+          description: Keys (never the raw values).
+          content:
+            application/json:
+              schema: { type: object, required: [keys], properties: { keys: { type: array, items: { $ref: "#/components/schemas/Key" } } } }
+  /v1/tenants/{tenant_id}/keys/{key_id}/rotate:
+    parameters: [{ $ref: "#/components/parameters/TenantID" }, { $ref: "#/components/parameters/KeyID" }]
+    post:
+      operationId: rotateKey
+      description: Issues a new key. The old one keeps working for grace_seconds, then stops.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { grace_seconds: { type: integer, default: 3600, maximum: 604800 } } }
+      responses:
+        "201":
+          description: New key, shown once.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Key"
+                  - type: object
+                    required: [api_key]
+                    properties: { api_key: { type: string } }
+  /v1/tenants/{tenant_id}/keys/{key_id}:
+    parameters: [{ $ref: "#/components/parameters/TenantID" }, { $ref: "#/components/parameters/KeyID" }]
+    delete:
+      operationId: revokeKey
+      description: Stops working within one cache TTL (see README).
+      responses:
+        "204": { description: Revoked }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    TenantID: { name: tenant_id, in: path, required: true, schema: { type: string, pattern: "^[a-z0-9][a-z0-9-]{1,62}$" } }
+    KeyID: { name: key_id, in: path, required: true, schema: { type: string } }
+  responses:
+    Error:
+      description: Error
+      content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string } } } } }
+  schemas:
+    Scope: { type: string, enum: [ingest, query, admin] }
+    Quota:
+      type: object
+      properties:
+        spans_per_second: { type: number, minimum: 0, description: 0 means no limit }
+        burst_spans: { type: integer, minimum: 0 }
+        retention_days: { type: integer, minimum: 1, maximum: 365, default: 30 }
+    TenantCreate:
+      type: object
+      required: [tenant_id, display_name]
+      properties:
+        tenant_id: { type: string, pattern: "^[a-z0-9][a-z0-9-]{1,62}$" }
+        display_name: { type: string }
+        quota: { $ref: "#/components/schemas/Quota" }
+    TenantUpdate:
+      type: object
+      properties:
+        display_name: { type: string }
+        quota: { $ref: "#/components/schemas/Quota" }
+    Tenant:
+      type: object
+      required: [tenant_id, display_name, quota, created_at]
+      properties:
+        tenant_id: { type: string }
+        display_name: { type: string }
+        quota: { $ref: "#/components/schemas/Quota" }
+        created_at: { type: string, format: date-time }
+        deleted_at: { type: [string, "null"], format: date-time }
+    Key:
+      type: object
+      required: [key_id, name, scopes, created_at]
+      properties:
+        key_id: { type: string }
+        name: { type: string }
+        scopes: { type: array, items: { $ref: "#/components/schemas/Scope" } }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: [string, "null"], format: date-time, description: Set during rotation grace. }

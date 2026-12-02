@@ -1,0 +1,4 @@
+project_id          = "your-gcp-project"
+billing_account     = "XXXXXX-XXXXXX-XXXXXX"
+budget_alert_emails = ["kavanasim.thaker@sjsu.edu"]
+monthly_budget_usd  = 300

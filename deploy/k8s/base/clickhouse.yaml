@@ -1,0 +1,41 @@
+# Dev: one ClickHouse node, single-node schema (contract 5). The 2x2 cluster is for load tests.
+apiVersion: v1
+kind: Service
+metadata: { name: clickhouse }
+spec:
+  selector: { app: clickhouse }
+  ports:
+    - { name: native, port: 9000 }
+    - { name: http, port: 8123 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: clickhouse }
+spec:
+  serviceName: clickhouse
+  replicas: 1
+  selector: { matchLabels: { app: clickhouse } }
+  template:
+    metadata: { labels: { app: clickhouse } }
+    spec:
+      containers:
+        - name: clickhouse
+          image: clickhouse/clickhouse-server:25.8
+          env:
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom: { secretKeyRef: { name: clickhouse, key: password } }
+          ports: [{ containerPort: 9000 }, { containerPort: 8123 }]
+          resources:
+            requests: { cpu: 500m, memory: 2Gi }
+            limits: { memory: 4Gi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/clickhouse }
+            - { name: schema, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: schema
+          configMap: { name: clickhouse-schema }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 50Gi } }
