@@ -10,6 +10,7 @@ configMapGenerator:
   - name: clickhouse-schema
     files:
       - 0001_spans.sql=../../../contracts/schema/single/0001_spans.sql
+      - 0002_causal_tables.sql=../../../contracts/schema/single/0002_causal_tables.sql
   - name: clew-policy
     files:
       - default.yaml=../../policy/default.yaml

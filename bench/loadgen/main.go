@@ -158,6 +158,7 @@ func run(cfg config) error {
 	}
 
 	startedAt := time.Now()
+	nextSend := startedAt
 	deadline := time.NewTimer(cfg.duration)
 	defer deadline.Stop()
 
@@ -226,6 +227,7 @@ func run(cfg config) error {
 
 		if cfg.burst > 0 && !burstActive(time.Now(), cycleStart, cfg.burst, cfg.idle) {
 			time.Sleep(time.Millisecond)
+			nextSend = time.Now()
 			continue
 		}
 
@@ -249,7 +251,10 @@ func run(cfg config) error {
 		)
 
 		if delay > 0 {
-			time.Sleep(delay)
+			nextSend = nextSend.Add(delay)
+			if wait := time.Until(nextSend); wait > 0 {
+				time.Sleep(wait)
+			}
 		}
 	}
 }

@@ -2,7 +2,7 @@
 #   make up        # build and start
 #   make demo      # send traces
 #   open http://localhost:5173
-# Dev keys only. Never reuse these anywhere real.
+# Dev keys only (dev-key, acme-key, dev-root-key). Never reuse these anywhere real.
 name: clew
 
 services:
@@ -28,42 +28,99 @@ services:
     environment:
       CLICKHOUSE_PASSWORD: dev
     ports: ["9000:9000", "8123:8123"]
-    volumes: [./contracts/schema/single:/docker-entrypoint-initdb.d:ro]
     ulimits: { nofile: { soft: 262144, hard: 262144 } }
     healthcheck:
-      test: ["CMD", "clickhouse-client", "--password", "dev", "-q", "SELECT count() FROM clew.spans"]
+      test: ["CMD", "clickhouse-client", "--password", "dev", "-q", "SELECT 1"]
       interval: 3s
       retries: 30
 
+  schema:
+    image: clickhouse/clickhouse-server:25.8
+    depends_on: { clickhouse: { condition: service_healthy } }
+    volumes: [./contracts/schema/single:/schema:ro]
+    entrypoint: [sh, -c]
+    command:
+      - for f in /schema/*.sql; do echo "applying $$f"; clickhouse-client --host clickhouse --password dev --multiquery < "$$f" || exit 1; done
+
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: dev, POSTGRES_DB: clew }
+    ports: ["55432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "clew"]
+      interval: 2s
+      retries: 30
+
+  controlplane:
+    build: { context: ., dockerfile: build/go.Dockerfile, args: { SERVICE: controlplane } }
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      CLEW_POSTGRES_DSN: postgres://postgres:dev@postgres:5432/clew?sslmode=disable
+      CLEW_ROOT_KEY: dev-root-key
+      CLEW_SEED_KEYS: dev-key=dev,acme-key=acme
+    ports: ["8090:8090"]
+
   receiver:
     build: { context: ., dockerfile: build/go.Dockerfile, args: { SERVICE: receiver } }
-    depends_on: { topics: { condition: service_completed_successfully } }
+    depends_on:
+      topics: { condition: service_completed_successfully }
+      controlplane: { condition: service_started }
     environment:
       CLEW_BROKERS: redpanda:9092
-      CLEW_AUTH_MODE: static
-      CLEW_TENANT_KEYS: dev-key=dev,acme-key=acme
+      CLEW_AUTH_MODE: controlplane
+      CLEW_CONTROLPLANE_ADDR: controlplane:9090
+      CLEW_POLICY_FILE: ${CLEW_POLICY_FILE:-/policy/default.yaml}
+    volumes: [./deploy/policy:/policy:ro]
     ports: ["4317:4317", "4318:4318", "8888:8888"]
 
   processor:
     build: { context: ., dockerfile: build/go.Dockerfile, args: { SERVICE: processor } }
     depends_on:
       topics: { condition: service_completed_successfully }
-      clickhouse: { condition: service_healthy }
+      schema: { condition: service_completed_successfully }
     environment:
       CLEW_BROKERS: redpanda:9092
       CLEW_CLICKHOUSE_ADDR: clickhouse:9000
       CLEW_CLICKHOUSE_PASSWORD: dev
+      CLEW_RECONSTRUCT: ${CLEW_RECONSTRUCT:-batch}
+      CLEW_IDLE_SEAL: ${CLEW_IDLE_SEAL:-10s}
+      CLEW_STATE_DIR: /tmp/clew-state
     ports: ["8889:8889"]
 
   query:
     build: { context: ., dockerfile: build/go.Dockerfile, args: { SERVICE: query } }
-    depends_on: { clickhouse: { condition: service_healthy } }
+    depends_on:
+      schema: { condition: service_completed_successfully }
+      controlplane: { condition: service_started }
     environment:
       CLEW_CLICKHOUSE_ADDR: clickhouse:9000
       CLEW_CLICKHOUSE_PASSWORD: dev
+      CLEW_CONTROLPLANE_ADDR: controlplane:9090
     ports: ["8080:8080"]
 
   console:
     build: { context: ., dockerfile: console/Dockerfile }
     depends_on: [query]
     ports: ["5173:80"]
+
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["9091:9090"]
+
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:12.1.0
+    depends_on: [prometheus]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/clew-overview.json
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
