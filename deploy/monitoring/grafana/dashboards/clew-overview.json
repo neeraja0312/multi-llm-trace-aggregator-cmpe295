@@ -107,8 +107,8 @@
     },
     {
       "type": "stat",
-      "title": "Reconstruction lag p95",
-      "description": "Gate 03: under 2 s.",
+      "title": "Ingest-to-store p95",
+      "description": "End-to-end latency from receiver accept to ClickHouse write (p95).",
       "id": 4,
       "datasource": {
         "type": "prometheus",
@@ -122,12 +122,8 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(clew_processor_reconstruction_lag_seconds_bucket[1m])))",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(clew_processor_ingest_to_store_seconds_bucket[1m])))",
+          "refId": "A"
         }
       ],
       "fieldConfig": {
@@ -147,8 +143,8 @@
     },
     {
       "type": "stat",
-      "title": "Engine cost per span",
-      "description": "Time inside the reconstructor per span read.",
+      "title": "ClickHouse insert p95",
+      "description": "ClickHouse batch insert duration (p95).",
       "id": 5,
       "datasource": {
         "type": "prometheus",
@@ -162,12 +158,8 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "sum(rate(clew_processor_reconstruct_seconds_total[1m])) / sum(rate(clew_processor_spans_read_total[1m]))",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(clew_processor_insert_duration_seconds_bucket[1m])))",
+          "refId": "A"
         }
       ],
       "fieldConfig": {
@@ -187,8 +179,8 @@
     },
     {
       "type": "stat",
-      "title": "Accepted minus read /s",
-      "description": "Above zero for long means the processor is behind.",
+      "title": "Accepted minus written /s",
+      "description": "In-flight gap between receiver acceptance and ClickHouse writes.",
       "id": 6,
       "datasource": {
         "type": "prometheus",
@@ -202,12 +194,8 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "sum(rate(clew_receiver_spans_accepted_total[1m])) - sum(rate(clew_processor_spans_read_total[1m]))",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "sum(rate(clew_receiver_spans_accepted_total[1m])) - sum(rate(clew_processor_spans_written_total[1m]))",
+          "refId": "A"
         }
       ],
       "fieldConfig": {
@@ -227,8 +215,8 @@
     },
     {
       "type": "stat",
-      "title": "Open traces",
-      "description": "Traces held in processor memory.",
+      "title": "Total spans written",
+      "description": "Cumulative spans persisted to ClickHouse by the processor.",
       "id": 7,
       "datasource": {
         "type": "prometheus",
@@ -242,12 +230,8 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "sum(clew_processor_open_traces)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "sum(clew_processor_spans_written_total)",
+          "refId": "A"
         }
       ],
       "fieldConfig": {
@@ -429,8 +413,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Policy: redactions by rule",
-      "description": "Values removed or replaced before the span reaches the log.",
+      "title": "Receiver requests by status",
+      "description": "OTLP receiver HTTP/gRPC requests per second by status code.",
       "id": 12,
       "datasource": {
         "type": "prometheus",
@@ -444,13 +428,9 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "sum by (rule) (rate(clew_receiver_redactions_total[1m]))",
-          "legendFormat": "{{rule}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "sum by (code) (rate(clew_receiver_requests_total[1m]))",
+          "legendFormat": "{{code}}",
+          "refId": "A"
         }
       ],
       "fieldConfig": {
@@ -582,8 +562,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Spans read, written, deduped",
-      "description": "",
+      "title": "Spans accepted vs. written /s",
+      "description": "Receiver accepted rate compared against processor ClickHouse write rate.",
       "id": 16,
       "datasource": {
         "type": "prometheus",
@@ -597,31 +577,14 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "sum(rate(clew_processor_spans_read_total[1m]))",
-          "legendFormat": "read",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "sum(rate(clew_receiver_spans_accepted_total[1m]))",
+          "legendFormat": "accepted",
+          "refId": "A"
         },
         {
-          "refId": "B",
           "expr": "sum(rate(clew_processor_spans_written_total[1m]))",
           "legendFormat": "written",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum(rate(clew_processor_spans_deduped_total[1m]))",
-          "legendFormat": "deduped",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "refId": "B"
         }
       ],
       "fieldConfig": {
@@ -647,8 +610,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Reconstruction lag",
-      "description": "",
+      "title": "Ingest-to-store latency",
+      "description": "End-to-end latency from receiver accept to ClickHouse write.",
       "id": 17,
       "datasource": {
         "type": "prometheus",
@@ -662,31 +625,19 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(clew_processor_reconstruction_lag_seconds_bucket[1m])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(clew_processor_ingest_to_store_seconds_bucket[1m])))",
           "legendFormat": "p50",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "refId": "A"
         },
         {
-          "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(clew_processor_reconstruction_lag_seconds_bucket[1m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(clew_processor_ingest_to_store_seconds_bucket[1m])))",
           "legendFormat": "p95",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "refId": "B"
         },
         {
-          "refId": "C",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(clew_processor_reconstruction_lag_seconds_bucket[1m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(clew_processor_ingest_to_store_seconds_bucket[1m])))",
           "legendFormat": "p99",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "refId": "C"
         }
       ],
       "fieldConfig": {
@@ -712,8 +663,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Edge rows: written and rewritten",
-      "description": "A rewrite is a late span changing an edge set already stored. A hold-back lowers it.",
+      "title": "ClickHouse batch insert latency",
+      "description": "ClickHouse batch insert latency percentiles.",
       "id": 18,
       "datasource": {
         "type": "prometheus",
@@ -727,27 +678,24 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "sum(rate(clew_processor_edge_rows_written_total[1m]))",
-          "legendFormat": "written",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(clew_processor_insert_duration_seconds_bucket[1m])))",
+          "legendFormat": "p50",
+          "refId": "A"
         },
         {
-          "refId": "B",
-          "expr": "sum(rate(clew_processor_edge_rewrites_total[1m]))",
-          "legendFormat": "rewrites",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(clew_processor_insert_duration_seconds_bucket[1m])))",
+          "legendFormat": "p95",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(clew_processor_insert_duration_seconds_bucket[1m])))",
+          "legendFormat": "p99",
+          "refId": "C"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "s",
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 10,
@@ -768,8 +716,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Traces: sealed, late, restored, forced",
-      "description": "",
+      "title": "ClickHouse batch write rate",
+      "description": "ClickHouse batch inserts per second executed by the processor.",
       "id": 19,
       "datasource": {
         "type": "prometheus",
@@ -783,40 +731,9 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "sum(rate(clew_processor_traces_sealed_total[1m]))",
-          "legendFormat": "sealed",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(clew_processor_late_spans_total[1m]))",
-          "legendFormat": "late spans",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum(rate(clew_processor_traces_restored_total[1m]))",
-          "legendFormat": "restored",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "D",
-          "expr": "sum(rate(clew_processor_forced_seals_total[1m]))",
-          "legendFormat": "forced seals",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "sum(rate(clew_processor_insert_duration_seconds_count[1m]))",
+          "legendFormat": "batches /s",
+          "refId": "A"
         }
       ],
       "fieldConfig": {
@@ -842,8 +759,8 @@
     },
     {
       "type": "timeseries",
-      "title": "State: open and retained traces",
-      "description": "",
+      "title": "Cumulative spans: accepted vs. written",
+      "description": "Total spans accepted at ingest vs persisted to ClickHouse.",
       "id": 20,
       "datasource": {
         "type": "prometheus",
@@ -857,22 +774,14 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "sum(clew_processor_open_traces)",
-          "legendFormat": "open (memory)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "sum(clew_receiver_spans_accepted_total)",
+          "legendFormat": "accepted",
+          "refId": "A"
         },
         {
-          "refId": "B",
-          "expr": "sum(clew_processor_retained_traces)",
-          "legendFormat": "sealed (store)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "expr": "sum(clew_processor_spans_written_total)",
+          "legendFormat": "written",
+          "refId": "B"
         }
       ],
       "fieldConfig": {
@@ -898,8 +807,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Bad input",
-      "description": "",
+      "title": "Processor records dropped",
+      "description": "Corrupt or undecodable records dropped by the processor.",
       "id": 21,
       "datasource": {
         "type": "prometheus",
@@ -913,40 +822,9 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "sum(rate(clew_processor_irregular_traces_total[5m]))",
-          "legendFormat": "irregular traces",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(clew_processor_clock_errors_total[5m]))",
-          "legendFormat": "clock parse errors",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum(rate(clew_processor_overflow_spans_total[5m]))",
-          "legendFormat": "spans past MaxSpans",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "D",
           "expr": "sum by (reason) (rate(clew_processor_records_dropped_total[5m]))",
-          "legendFormat": "dropped: {{reason}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+          "legendFormat": "{{reason}}",
+          "refId": "A"
         }
       ],
       "fieldConfig": {

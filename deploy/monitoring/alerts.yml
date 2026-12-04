@@ -13,7 +13,7 @@ groups:
           runbook: "Gate 02. Check clew_receiver_inflight_bytes and Redpanda health. Add receivers if CPU is the limit."
 
       - alert: ReconstructionLagHigh
-        expr: histogram_quantile(0.95, sum by (le) (rate(clew_processor_reconstruction_lag_seconds_bucket[5m]))) > 2
+        expr: histogram_quantile(0.95, sum by (le) (rate(clew_processor_ingest_to_store_seconds_bucket[5m]))) > 2
         for: 5m
         labels: { severity: page }
         annotations:
@@ -21,7 +21,7 @@ groups:
           runbook: "Gate 03. The processor is behind. Check consumer lag, ClickHouse insert time, then add processors."
 
       - alert: ProcessorStalled
-        expr: sum(rate(clew_receiver_spans_accepted_total[5m])) > 0 and sum(rate(clew_processor_spans_read_total[5m])) == 0
+        expr: sum(rate(clew_receiver_spans_accepted_total[5m])) > 0 and sum(rate(clew_processor_spans_written_total[5m])) == 0
         for: 3m
         labels: { severity: page }
         annotations:
@@ -29,7 +29,7 @@ groups:
           runbook: "Spans are safe in Redpanda (24 h). Check processor logs: usually ClickHouse is down or a migration is missing."
 
       - alert: ProcessorFallingBehind
-        expr: sum(rate(clew_receiver_spans_accepted_total[10m])) > 1.1 * sum(rate(clew_processor_spans_read_total[10m])) and sum(rate(clew_receiver_spans_accepted_total[10m])) > 100
+        expr: sum(rate(clew_receiver_spans_accepted_total[10m])) > 1.1 * sum(rate(clew_processor_spans_written_total[10m])) and sum(rate(clew_receiver_spans_accepted_total[10m])) > 100
         for: 10m
         labels: { severity: warn }
         annotations:
@@ -52,8 +52,8 @@ groups:
           summary: "Receivers or query cannot reach the control plane"
           runbook: "Known keys keep working for 10 minutes (fail-open). New keys are refused. Restore the control plane before the 10 minutes run out."
 
-      - alert: BadClocks
-        expr: sum(rate(clew_processor_irregular_traces_total[15m])) > 0.05 * sum(rate(clew_processor_traces_sealed_total[15m]))
+      - alert: ProcessorDropsHigh
+        expr: sum(rate(clew_processor_records_dropped_total[15m])) > 0.05 * sum(rate(clew_processor_spans_written_total[15m]))
         for: 15m
         labels: { severity: warn }
         annotations:
